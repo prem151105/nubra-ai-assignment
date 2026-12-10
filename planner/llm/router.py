@@ -1,0 +1,256 @@
+"""The model router: every LLM call in the system goes through ``Router.call``.
+
+For one step it walks the step's model chain (primary, then fallbacks). For
+each model it:
+
+1. skips the model if its circuit breaker is open (repeated recent failures)
+   or its API key is not set;
+2. reserves the worst-case cost in the ledger (refuses cleanly if a cap would
+   be crossed);
+3. waits for the model's RPM/TPM rate limiter;
+4. calls the provider with a timeout;
+5. on rate-limit / timeout / 5xx: retries with exponential backoff + jitter
+   (honouring Retry-After), then falls through to the next model;
+6. on success: settles the real cost, corrects the token bucket, records usage.
+
+An optional on-disk response cache is used by ``optimize``/``eval`` so that
+re-running a combination that shares a prefix with an earlier one (same
+analyze model, same draft model, ...) costs nothing.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import random
+import time
+from pathlib import Path
+
+import httpx
+
+from ..config import ModelConfig
+from .errors import BudgetExceeded, ConfigError, ProviderError, RateLimited, UpstreamError, UpstreamTimeout
+from .limits import CallRecord, CostLedger, RateLimiter, RequestBudget, UsageTracker, estimate_tokens
+from .providers import Completion, Provider, make_provider
+
+log = logging.getLogger("planner.router")
+
+
+class CircuitBreaker:
+    def __init__(self, threshold: int = 5, cooldown_s: float = 30.0):
+        self.threshold = threshold
+        self.cooldown_s = cooldown_s
+        self.failures = 0
+        self.open_until = 0.0
+
+    def is_open(self) -> bool:
+        return time.monotonic() < self.open_until
+
+    def open_for(self, seconds: float) -> None:
+        self.open_until = max(self.open_until, time.monotonic() + seconds)
+        self.failures = 0
+
+    def record(self, ok: bool) -> None:
+        if ok:
+            self.failures = 0
+            return
+        self.failures += 1
+        if self.failures >= self.threshold:
+            self.open_until = time.monotonic() + self.cooldown_s
+            self.failures = 0
+
+
+class ResponseCache:
+    def __init__(self, path: Path):
+        self.path = path
+        path.mkdir(parents=True, exist_ok=True)
+
+    def _file(self, key: str) -> Path:
+        return self.path / key[:2] / f"{key}.json"
+
+    def get(self, key: str) -> dict | None:
+        f = self._file(key)
+        if f.exists():
+            try:
+                return json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return None
+        return None
+
+    def put(self, key: str, value: dict) -> None:
+        f = self._file(key)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(f)
+
+
+class Router:
+    def __init__(
+        self,
+        models: dict[str, ModelConfig],
+        ledger: CostLedger,
+        *,
+        max_retries: int = 3,
+        backoff_base_s: float = 0.5,
+        backoff_max_s: float = 20.0,
+        cache: ResponseCache | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+        max_connections: int = 100,
+    ):
+        self.models = models
+        self.ledger = ledger
+        self.max_retries = max_retries
+        self.backoff_base_s = backoff_base_s
+        self.backoff_max_s = backoff_max_s
+        self.cache = cache
+        self.client = httpx.AsyncClient(
+            transport=transport,
+            limits=httpx.Limits(max_connections=max_connections, max_keepalive_connections=max_connections),
+        )
+        self.providers: dict[str, Provider] = {mid: make_provider(cfg, self.client) for mid, cfg in models.items()}
+        self.limiters = {mid: RateLimiter(cfg.limits) for mid, cfg in models.items()}
+        self.breakers = {mid: CircuitBreaker() for mid in models}
+        # Callbacks invoked with every CallRecord (used by the optimizer to learn token profiles).
+        self.listeners: list = []
+
+    def _record(self, usage: UsageTracker, rec: CallRecord) -> None:
+        usage.add(rec)
+        for fn in self.listeners:
+            fn(rec)
+
+    async def aclose(self) -> None:
+        await self.client.aclose()
+
+    def _cache_key(self, cfg: ModelConfig, system: str, user: str, max_tokens: int) -> str:
+        h = hashlib.sha256()
+        for part in (cfg.base_url, cfg.model, json.dumps(cfg.extra_body, sort_keys=True), str(max_tokens), system, user):
+            h.update(part.encode("utf-8"))
+            h.update(b"\x00")
+        return h.hexdigest()
+
+    async def call(
+        self,
+        *,
+        step: str,
+        chain: list[str],
+        system: str,
+        user: str,
+        max_tokens: int,
+        json_mode: bool,
+        budget: RequestBudget | None,
+        usage: UsageTracker,
+        validate=None,
+        max_retries: int | None = None,
+    ) -> Completion:
+        """``validate(text)`` may raise ValueError to reject an unusable answer (e.g. bad JSON);
+        that counts as a retryable failure of that model."""
+        if not chain:
+            raise ConfigError(f"no models configured for step {step!r}")
+        last: ProviderError | None = None
+        for model_id in chain:
+            cfg = self.models.get(model_id)
+            if cfg is None:
+                usage.note(f"{step}: unknown model {model_id}")
+                continue
+            if cfg.api_key is None and cfg.api_key_env:
+                usage.note(f"{step}: skipped {model_id} ({cfg.api_key_env} not set)")
+                last = ProviderError(f"{cfg.api_key_env} not set", kind="auth", retryable=False)
+                continue
+            if self.breakers[model_id].is_open():
+                usage.note(f"{step}: skipped {model_id} (circuit open)")
+                continue
+            mt = min(max_tokens, cfg.max_output_tokens)
+
+            key = self._cache_key(cfg, system, user, mt) if self.cache else None
+            if key:
+                hit = self.cache.get(key)
+                if hit and (validate is None or _valid(validate, hit["text"])):
+                    cost = cfg.price.cost(hit["input_tokens"], hit["output_tokens"])
+                    self._record(usage, CallRecord(step, model_id, hit["input_tokens"], hit["output_tokens"], cost, 0.0, hit.get("latency_ms", 0.0), True, 0))
+                    return Completion(hit["text"], hit["input_tokens"], hit["output_tokens"], model_id)
+
+            try:
+                return await self._call_model(step, cfg, system, user, mt, json_mode, budget, usage, validate, key,
+                                              max_retries or self.max_retries)
+            except BudgetExceeded:
+                raise
+            except ProviderError as e:
+                last = e
+                usage.note(f"{step}: {model_id} failed ({e.kind}): {str(e)[:160]}")
+                log.warning("step=%s model=%s failed kind=%s; trying next model", step, model_id, e.kind)
+                continue
+        if last is None:
+            raise UpstreamError(f"step {step}: no usable model (all circuits open or unknown)")
+        if last.kind in ("rate_limit", "quota"):
+            raise RateLimited(f"step {step}: every model in the chain is rate limited")
+        if last.kind == "timeout":
+            raise UpstreamTimeout(f"step {step}: every model in the chain timed out")
+        raise UpstreamError(f"step {step}: every model in the chain failed; last error: {last}")
+
+    async def _call_model(self, step, cfg, system, user, max_tokens, json_mode, budget, usage, validate, cache_key, max_retries) -> Completion:
+        prompt = system + "\n" + user
+        est_in = estimate_tokens(prompt)
+        worst = cfg.price.cost(est_in, max_tokens)
+        breaker = self.breakers[cfg.id]
+        last: ProviderError | None = None
+        for attempt in range(1, max_retries + 1):
+            reservation = self.ledger.reserve(worst, budget)  # raises BudgetExceeded before spending
+            settled = False
+            try:
+                await self.limiters[cfg.id].acquire(est_in + max_tokens)
+                t_call = time.perf_counter()
+                comp = await self.providers[cfg.id].complete(system, user, max_tokens, json_mode)
+                in_tok = comp.input_tokens or est_in
+                out_tok = comp.output_tokens or estimate_tokens(comp.text)
+                cost = cfg.price.cost(in_tok, out_tok)
+                self.ledger.settle(reservation, cost, in_tok, out_tok)
+                settled = True
+                self.limiters[cfg.id].adjust(est_in + max_tokens, in_tok + out_tok)
+                if validate is not None:
+                    try:
+                        validate(comp.text)
+                    except ValueError as ve:
+                        # We paid for it, but it is unusable. Treat as a retryable model failure.
+                        self._record(usage, CallRecord(step, cfg.id, in_tok, out_tok, cost, cost, (time.perf_counter() - t_call) * 1000, False, attempt))
+                        raise ProviderError(f"unusable output: {ve}", kind="bad_output", retryable=attempt < 2) from ve
+                latency = (time.perf_counter() - t_call) * 1000
+                self._record(usage, CallRecord(step, cfg.id, in_tok, out_tok, cost, cost, latency, False, attempt))
+                breaker.record(True)
+                if cache_key:
+                    self.cache.put(cache_key, {"text": comp.text, "input_tokens": in_tok, "output_tokens": out_tok, "latency_ms": latency})
+                return Completion(comp.text, in_tok, out_tok, cfg.id)
+            except ProviderError as e:
+                if not settled:
+                    # Failed calls are normally not billed; a timeout might be, so charge the
+                    # prompt estimate to stay on the safe side of the budget.
+                    charge = cfg.price.cost(est_in, 0) if e.kind == "timeout" else 0.0
+                    self.ledger.settle(reservation, charge, count_call=False)
+                breaker.record(False)
+                if e.kind == "quota":
+                    # Daily quota gone: stop sending this model traffic until it resets (max 1h, then re-probe).
+                    breaker.open_for(min(e.retry_after or 600.0, 3600.0))
+                last = e
+                if not e.retryable or attempt == max_retries or breaker.is_open():
+                    raise
+                delay = min(self.backoff_max_s, self.backoff_base_s * 2 ** (attempt - 1))
+                if e.retry_after:
+                    delay = min(self.backoff_max_s, max(delay, e.retry_after))
+                delay *= 0.75 + random.random() * 0.5  # jitter so 25 clients do not retry in lockstep
+                usage.note(f"{step}: {cfg.id} attempt {attempt} {e.kind}; retrying in {delay:.2f}s")
+                await asyncio.sleep(delay)
+            except BaseException:
+                # Cancellation or unexpected error: release the reservation so it does not leak.
+                if not settled:
+                    self.ledger.settle(reservation, 0.0, count_call=False)
+                raise
+        raise last or ProviderError("unreachable", kind="server", retryable=False)
+
+
+def _valid(validate, text: str) -> bool:
+    try:
+        validate(text)
+        return True
+    except ValueError:
+        return False

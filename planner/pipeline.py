@@ -1,0 +1,245 @@
+"""The Compliance Planner pipeline.
+
+    analyze (LLM, optional) -> retrieve (BM25) -> draft (LLM) -> check quotes (code) -> verify (LLM, optional)
+
+Each LLM step has its own model chain from config/selected.yaml (or an override
+passed by the optimizer), so a cheap model can do query planning while a
+stronger one drafts.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+from .config import SKIP, ModelConfig, StepSelection, load_pipeline_settings
+from .corpus import Corpus
+from .llm.errors import InvalidRequest
+from .llm.limits import RequestBudget, UsageTracker
+from .llm.router import Router
+from .prompts import ANALYZE_SYSTEM, DRAFT_SYSTEM, VERIFY_SYSTEM
+from .retrieval import Hit, Retriever
+from .verify import VerificationReport, check_quote
+
+
+def parse_json(text: str) -> dict[str, Any]:
+    """Parse a model's JSON answer, tolerating code fences and leading prose."""
+    t = text.strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+    try:
+        v = json.loads(t)
+    except json.JSONDecodeError:
+        start, end = t.find("{"), t.rfind("}")
+        if start < 0 or end <= start:
+            raise ValueError("no JSON object in model output")
+        try:
+            v = json.loads(t[start : end + 1])
+        except json.JSONDecodeError as e:
+            raise ValueError(f"invalid JSON: {e}") from e
+    if not isinstance(v, dict):
+        raise ValueError("model output is not a JSON object")
+    return v
+
+
+def _validate_draft(text: str) -> None:
+    d = parse_json(text)
+    if not any(k in d for k in ("plan", "not_allowed", "open_questions")):
+        raise ValueError("draft JSON has none of plan/not_allowed/open_questions")
+
+
+@dataclass
+class PipelineResult:
+    answer: dict[str, Any]
+    usage: UsageTracker
+    latency_ms: float
+    models: list[dict[str, str]]
+    report: VerificationReport
+    draft_raw: dict[str, Any] | None = None  # before verification, for evaluation
+    retrieved: list[str] = field(default_factory=list)
+
+
+class Pipeline:
+    def __init__(self, corpus: Corpus, router: Router, models: dict[str, ModelConfig], selection: dict[str, StepSelection], settings: dict | None = None):
+        self.corpus = corpus
+        self.router = router
+        self.models = models
+        self.selection = selection
+        self.settings = settings or load_pipeline_settings()
+        r = self.settings["retrieval"]
+        self.retriever = Retriever(corpus, r["superseded_weight"], r["guidance_weight"])
+
+    # ---------------- steps ----------------
+
+    async def _analyze(self, scenario: str, sel: StepSelection, budget, usage) -> list[str]:
+        base = [scenario]
+        # Cheap deterministic sub-queries: each sentence of the scenario on its own.
+        base += [s for s in re.split(r"(?<=[.?!])\s+", scenario) if len(s.split()) >= 4][:4]
+        if sel.model == SKIP:
+            return base
+        cfg = self.settings["analyze"]
+        system = ANALYZE_SYSTEM.replace("{max_queries}", str(cfg["max_queries"]))
+        comp = await self.router.call(
+            step="analyze", chain=sel.chain, system=system, user=f"Scenario:\n{scenario}",
+            max_tokens=cfg["max_tokens"], json_mode=True, budget=budget, usage=usage, validate=parse_json,
+        )
+        data = parse_json(comp.text)
+        queries = [str(q) for q in data.get("search_queries", []) if str(q).strip()][: cfg["max_queries"]]
+        extra = [str(a) for a in data.get("activities", [])][:4]
+        return base + queries + extra
+
+    def _context(self, hits: list[Hit]) -> tuple[str, dict[str, Any]]:
+        blocks, refmap = [], {}
+        # Group by document order for readability; numbering is what the model cites.
+        for i, h in enumerate(sorted(hits, key=lambda h: (h.chunk.document, h.chunk.page)), start=1):
+            c = h.chunk
+            m = self.corpus.meta[c.document]
+            status = m.status
+            if m.status == "superseded" and m.superseded_by:
+                status = f"superseded by {m.superseded_by}"
+            elif m.status == "amended" and m.amended_by:
+                status = f"in force, partly amended by {', '.join(m.amended_by)}"
+            elif m.status == "guidance":
+                status = "guidance only (FAQ; circulars prevail on conflict)"
+            ref = f"C{i}"
+            refmap[ref] = c
+            blocks.append(f"[{ref}] document: {c.document} | page: {c.page} | {m.issuer} {m.date} | status: {status}\n{c.text}")
+        return "\n\n".join(blocks), refmap
+
+    async def _draft(self, scenario: str, hits: list[Hit], sel: StepSelection, budget, usage) -> tuple[dict, dict]:
+        context, refmap = self._context(hits)
+        user = f"Scenario:\n{scenario}\n\nSource excerpts:\n\n{context}\n\nReturn the JSON answer."
+        comp = await self.router.call(
+            step="draft", chain=sel.chain, system=DRAFT_SYSTEM, user=user,
+            max_tokens=self.settings["draft"]["max_tokens"], json_mode=True, budget=budget, usage=usage,
+            validate=_validate_draft,
+        )
+        return parse_json(comp.text), refmap
+
+    def _check_citations(self, draft: dict, refmap: dict, report: VerificationReport) -> dict:
+        thr = float(self.settings["quote_match_threshold"])
+        out = {"plan": [], "not_allowed": [], "open_questions": [], "documents_relied_on": []}
+
+        def fix(cits: list) -> list[dict]:
+            good, seen = [], set()
+            for c in cits or []:
+                if not isinstance(c, dict):
+                    continue
+                report.citations_total += 1
+                chunk = refmap.get(str(c.get("chunk", "")).strip().upper())
+                doc = chunk.document if chunk else self.corpus.resolve_document(str(c.get("document", "")))
+                try:
+                    page = chunk.page if chunk else int(c.get("page"))
+                except (TypeError, ValueError):
+                    page = None
+                res = check_quote(self.corpus, doc, page, str(c.get("quote", "")), thr)
+                if not res.ok:
+                    report.citations_dropped += 1
+                    continue
+                report.citations_ok += 1
+                report.citations_repaired += int(res.repaired)
+                key = (res.document, res.page, res.quote[:60])
+                if key in seen:
+                    continue
+                seen.add(key)
+                good.append({"document": res.document, "page": res.page, "quote": res.quote})
+            return good
+
+        for item in draft.get("plan", []) or []:
+            if not isinstance(item, dict):
+                continue
+            cits = fix(item.get("citations"))
+            if cits:
+                out["plan"].append({"step": str(item.get("step", "")), "why": str(item.get("why", "")), "citations": cits})
+            else:
+                report.claims_removed.append(f"plan: {item.get('step', '')}")
+        for item in draft.get("not_allowed", []) or []:
+            if not isinstance(item, dict):
+                continue
+            cits = fix(item.get("citations"))
+            if cits:
+                out["not_allowed"].append({"what": str(item.get("what", "")), "alternative": str(item.get("alternative", "")), "citations": cits})
+            else:
+                report.claims_removed.append(f"not_allowed: {item.get('what', '')}")
+        for q in draft.get("open_questions", []) or []:
+            if isinstance(q, dict) and q.get("question"):
+                out["open_questions"].append({"question": str(q["question"]), "why_unclear": str(q.get("why_unclear", ""))})
+        for r in draft.get("documents_relied_on", []) or []:
+            if isinstance(r, dict) and r.get("document"):
+                out["documents_relied_on"].append(
+                    {"document": self.corpus.resolve_document(str(r["document"])) or str(r["document"]),
+                     "instead_of": str(r.get("instead_of", "")), "reason": str(r.get("reason", ""))}
+                )
+        return out
+
+    async def _verify(self, answer: dict, sel: StepSelection, budget, usage, report: VerificationReport) -> dict:
+        claims = []
+        for kind in ("plan", "not_allowed"):
+            for i, item in enumerate(answer[kind]):
+                text = item.get("step") or item.get("what")
+                if kind == "plan" and item.get("why"):
+                    text += f" (because: {item['why']})"
+                if kind == "not_allowed":
+                    text = f"NOT ALLOWED: {text}"
+                quotes = "\n".join(f'  - [{c["document"]} p.{c["page"]}] "{c["quote"]}"' for c in item["citations"])
+                claims.append((kind, i, f"Claim {len(claims) + 1}: {text}\nCited passages:\n{quotes}"))
+        if not claims:
+            return answer
+        comp = await self.router.call(
+            step="verify", chain=sel.chain, system=VERIFY_SYSTEM, user="\n\n".join(c[2] for c in claims),
+            max_tokens=self.settings["verify"]["max_tokens"], json_mode=True, budget=budget, usage=usage,
+            validate=parse_json,
+        )
+        verdicts = {}
+        for v in parse_json(comp.text).get("verdicts", []):
+            try:
+                verdicts[int(v["id"])] = (str(v.get("verdict", "")).lower(), str(v.get("reason", "")))
+            except (KeyError, TypeError, ValueError):
+                continue
+        drop: dict[str, set[int]] = {"plan": set(), "not_allowed": set()}
+        for n, (kind, i, _) in enumerate(claims, start=1):
+            verdict, reason = verdicts.get(n, ("supported", ""))
+            if verdict == "unsupported":
+                drop[kind].add(i)
+                item = answer[kind][i]
+                label = item.get("step") or item.get("what")
+                report.llm_unsupported.append(f"{kind}: {label} ({reason})")
+                # Keep the point visible to the user as an open question rather than silently losing it.
+                answer["open_questions"].append({
+                    "question": f"Is this required/permitted: {label}?",
+                    "why_unclear": f"The draft claimed it, but the cited text does not establish it ({reason}).",
+                })
+        for kind in drop:
+            answer[kind] = [x for j, x in enumerate(answer[kind]) if j not in drop[kind]]
+        return answer
+
+    # ---------------- entry point ----------------
+
+    async def run(self, scenario: str, *, max_cost_usd: float | None = None, selection: dict[str, StepSelection] | None = None) -> PipelineResult:
+        if not scenario or len(scenario.strip()) < 10:
+            raise InvalidRequest("scenario must be at least 10 characters")
+        sel = selection or self.selection
+        budget = RequestBudget(cap=max_cost_usd)
+        usage = UsageTracker()
+        report = VerificationReport()
+        t0 = time.perf_counter()
+
+        queries = await self._analyze(scenario, sel["analyze"], budget, usage)
+        r = self.settings["retrieval"]
+        hits = await asyncio.to_thread(self.retriever.multi_search, queries, r["top_k_per_query"], r["max_chunks"])
+        draft, refmap = await self._draft(scenario, hits, sel["draft"], budget, usage)
+        answer = await asyncio.to_thread(self._check_citations, draft, refmap, report)
+        if sel["verify"].model != SKIP:
+            answer = await self._verify(answer, sel["verify"], budget, usage, report)
+
+        used = []
+        for step in ("analyze", "draft", "verify"):
+            models = [c.model for c in usage.calls if c.step == step]
+            if models:
+                used.append({"step": step, "model": models[-1]})
+        return PipelineResult(
+            answer=answer, usage=usage, latency_ms=(time.perf_counter() - t0) * 1000, models=used,
+            report=report, draft_raw=draft, retrieved=[h.chunk.id for h in hits],
+        )

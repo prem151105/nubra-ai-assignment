@@ -1,0 +1,72 @@
+# Model registry. Adding, removing or swapping a model is an edit to this file only.
+#
+#   api: openai     -> any OpenAI Chat Completions endpoint (OpenAI, Gemini's /openai endpoint,
+#                      OpenRouter, Groq, Together, vLLM, Ollama, ...)
+#   api: anthropic  -> Anthropic Messages API
+#
+# Keys are never stored here: api_key_env names the environment variable to read.
+# Prices are USD per 1M tokens (list prices, Dec 2026). For "thinking" models the
+# reasoning tokens are billed as output; the client counts them (see providers.py).
+# After changing this file, run `python -m planner optimize ...` to re-select models.
+
+models:
+  - id: flash-lite-3.5
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.5-flash-lite
+    price_per_million_tokens: {input: 0.30, output: 2.50}
+    limits: {requests_per_minute: 15, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+  - id: flash-2.5
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-2.5-flash
+    price_per_million_tokens: {input: 0.30, output: 2.50}
+    limits: {requests_per_minute: 10, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+  - id: flash-3-preview
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3-flash-preview
+    price_per_million_tokens: {input: 0.50, output: 3.00}
+    limits: {requests_per_minute: 10, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+  - id: flash-3.6
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.6-flash
+    price_per_million_tokens: {input: 0.75, output: 3.75}
+    limits: {requests_per_minute: 10, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+  - id: flash-3.5
+    api: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.5-flash
+    price_per_million_tokens: {input: 1.50, output: 9.00}
+    limits: {requests_per_minute: 10, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+# Examples of other providers (uncomment and set the key variable):
+#  - id: claude-haiku
+#    api: anthropic
+#    base_url: https://api.anthropic.com/v1
+#    api_key_env: ANTHROPIC_API_KEY
+#    model: claude-haiku-5-5
+#    price_per_million_tokens: {input: 1.00, output: 5.00}
+#    limits: {requests_per_minute: 50, tokens_per_minute: 400000}
+#  - id: gpt-small
+#    api: openai
+#    base_url: https://api.openai.com/v1
+#    api_key_env: OPENAI_API_KEY
+#    model: gpt-4.1-mini
+#    price_per_million_tokens: {input: 0.40, output: 1.60}
+#    limits: {requests_per_minute: 500, tokens_per_minute: 200000}

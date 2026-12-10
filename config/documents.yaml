@@ -1,0 +1,125 @@
+# Curated metadata for the 16 source documents.
+#
+# Each entry records who issued it, when, and how it relates to the others.
+# The relations are taken from the documents themselves (each one states what
+# it replaces or amends); the page or paragraph that says so is noted.
+#
+#   status: in_force     -> current rule
+#           superseded   -> fully replaced by `superseded_by`; used only as history
+#           amended      -> still in force, but parts are changed by `amended_by`
+#           guidance     -> non-binding (FAQ); circulars prevail on conflict
+#
+# Retrieval ranks in-force text above superseded text, and the drafting prompt
+# shows every chunk's status so the model can say which document it relied on.
+
+documents:
+  - file: 01_SEBI_2025-02-04_Retail-Algo-Framework.pdf
+    issuer: SEBI
+    date: 2025-02-04
+    title: Safer participation of retail investors in algorithmic trading (framework circular)
+    status: amended
+    amended_by: [02_SEBI_2025-09-30_Glide-Path.pdf]
+    note: "Effective date of 1 Aug 2025 (para 7b) was extended; doc 02 sets a glide path and makes the framework applicable to all brokers from 1 Apr 2026."
+
+  - file: 02_SEBI_2025-09-30_Glide-Path.pdf
+    issuer: SEBI
+    date: 2025-09-30
+    title: Extension of timeline / glide path for the retail algo framework
+    status: in_force
+    amends: [01_SEBI_2025-02-04_Retail-Algo-Framework.pdf]
+
+  - file: 03_NSE_2025-05-05_Implementation-Standards.pdf
+    issuer: NSE
+    date: 2025-05-05
+    title: Implementation standards for safer participation of retail investors in algo trading
+    status: in_force
+
+  - file: 04_NSE_2025-07-22_Retail-Algo-Covering-Circular.pdf
+    issuer: NSE
+    date: 2025-07-22
+    title: Covering circular for the detailed operational modalities
+    status: in_force
+
+  - file: 05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf
+    issuer: NSE
+    date: 2025-07-22
+    title: Annexure I - detailed operational modalities (empanelment, algo registration, broker duties, RMS)
+    status: amended
+    amended_by: [08_NSE_2025-09-19_Corrigendum.pdf]
+    note: "Doc 08 revises paras 2.1 (NNF table row 5), 2.4.1, 6.2.1, 6.2.2 (ISO 27001 -> provisional empanelment, 3 months), 6.2.3 and Annexure 4."
+
+  - file: 06_NSE_2025-07-22_Annexure-2_Empanelment-Criteria.docx
+    issuer: NSE
+    date: 2025-07-22
+    title: Annexure 2 - criteria for empanelment of algo providers (original)
+    status: amended
+    amended_by: [08_NSE_2025-09-19_Corrigendum.pdf]
+    note: "Points 6 (ISO certification) and 13 (VAPT, half-yearly) re-read by doc 08 para 4."
+
+  - file: 07_NSE_2025-07-22_Annexure-9_Client-Terms.docx
+    issuer: NSE
+    date: 2025-07-22
+    title: Annexure 9 - terms and conditions for clients using the API / algo provider facility
+    status: in_force
+
+  - file: 08_NSE_2025-09-19_Corrigendum.pdf
+    issuer: NSE
+    date: 2025-09-19
+    title: Corrigendum to the detailed operational modalities
+    status: in_force
+    amends: [05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf, 06_NSE_2025-07-22_Annexure-2_Empanelment-Criteria.docx]
+
+  - file: 09_NSE_2025-11-03_Retail-Algo-FAQ.pdf
+    issuer: NSE
+    date: 2025-11-03
+    title: FAQs on safer participation of retail investors in algo trading
+    status: guidance
+    note: "Disclaimer on page 1: in case of inconsistency the circulars are final and binding."
+
+  - file: 10_NSE_2025-04-29_Trading-Software-Circular.pdf
+    issuer: NSE
+    date: 2025-04-29
+    title: Consolidated circular for Non-NEAT Frontend (NNF) facility (2025, NSE/MSD/67753)
+    status: superseded
+    superseded_by: 11_NSE_2026-04-30_Trading-Software-Circular.pdf
+
+  - file: 11_NSE_2026-04-30_Trading-Software-Circular.pdf
+    issuer: NSE
+    date: 2026-04-30
+    title: Consolidated circular for Non-NEAT Frontend (NNF) facility (2026, NSE/INVG/73992)
+    status: in_force
+    supersedes: [10_NSE_2025-04-29_Trading-Software-Circular.pdf]
+    note: "Page 1: 'This consolidated circular replaces earlier consolidated circular NSE/MSD/67753 dated April 29, 2025'."
+
+  - file: 12_NSE_2026-11-20_Static-IP-Undertaking.pdf
+    issuer: NSE
+    date: 2026-11-20
+    title: Static IP only for tech-savvy retail investors; mandatory undertaking and penalties
+    status: in_force
+
+  - file: 13_SEBI_RA-Regulations_as-of-2025-11-25.pdf
+    issuer: SEBI
+    date: 2025-11-25
+    title: SEBI (Research Analysts) Regulations, 2014 - consolidated up to 25 Nov 2025
+    status: superseded
+    superseded_by: 14_SEBI_RA-Regulations_as-of-2026-10-10.pdf
+
+  - file: 14_SEBI_RA-Regulations_as-of-2026-10-10.pdf
+    issuer: SEBI
+    date: 2026-10-10
+    title: SEBI (Research Analysts) Regulations, 2014 - consolidated up to 10 Oct 2026
+    status: in_force
+    supersedes: [13_SEBI_RA-Regulations_as-of-2025-11-25.pdf]
+    note: "Adds the 2026 amendment (w.e.f. 09-11-2026): definition of institutional investor; call recordings with institutional-investor clients no longer mandatory (reg. 25(1)(vii))."
+
+  - file: 15_SEBI_2026-02-06_RA-Master-Circular.pdf
+    issuer: SEBI
+    date: 2026-02-06
+    title: Master circular for Research Analysts
+    status: in_force
+
+  - file: 16_SEBI_2026-06_Trading-Software-and-2FA.pdf
+    issuer: SEBI
+    date: 2026-06-01
+    title: Stock brokers master circular - Chapter 2, trading software and technology (IBT, DMA, algo trading, 2FA)
+    status: in_force
