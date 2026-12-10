@@ -61,6 +61,12 @@ class ModelConfig:
     max_output_tokens: int = 4096
     # Free-form provider extras passed straight into the request body (e.g. temperature).
     extra_body: dict[str, Any] = field(default_factory=dict)
+    # Steps this model may be used for (analyze / draft / verify / judge). Empty = all.
+    # E.g. a model whose context or TPM limit cannot hold the ~6k-token draft prompt.
+    roles: tuple[str, ...] = ()
+
+    def can(self, role: str) -> bool:
+        return not self.roles or role in self.roles
 
     @property
     def api_key(self) -> str | None:
@@ -90,7 +96,16 @@ def _parse_model(raw: dict[str, Any]) -> ModelConfig:
         timeout_s=float(raw.get("timeout_s", 60.0)),
         max_output_tokens=int(raw.get("max_output_tokens", 4096)),
         extra_body=dict(raw.get("extra_body") or {}),
+        roles=_parse_roles(raw),
     )
+
+
+def _parse_roles(raw: dict[str, Any]) -> tuple[str, ...]:
+    roles = tuple(str(r) for r in (raw.get("roles") or ()))
+    bad = [r for r in roles if r not in ("analyze", "draft", "verify", "judge")]
+    if bad:
+        raise ValueError(f"model {raw['id']}: unknown roles {bad}")
+    return roles
 
 
 def load_models(path: Path | None = None) -> dict[str, ModelConfig]:

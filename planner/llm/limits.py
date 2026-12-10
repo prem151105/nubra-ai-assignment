@@ -18,6 +18,7 @@ Budget / CostLedger
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 import threading
 import time
 from dataclasses import dataclass, field
@@ -32,43 +33,55 @@ def estimate_tokens(text: str) -> int:
 
 
 class RateLimiter:
-    def __init__(self, limits: Limits, clock=time.monotonic, sleep=asyncio.sleep):
+    """Per-model RPM/TPM limiter over a sliding 60-second window (a log of grants).
+
+    The first version was a token bucket holding ``rpm`` requests and refilling at
+    ``rpm/60`` per second. The load test showed why that is wrong for provider
+    limits: a full bucket plus a minute of refill lets through up to 2 x rpm
+    requests in one 60 s window, and providers count a strict sliding window
+    (66 provider-side 429s in a 60-request burst). A log of grants is exact: a
+    request is let through only if fewer than ``rpm`` requests, and at most
+    ``tpm`` tokens, were granted in the last 60 seconds. Waiters are served FIFO.
+    """
+
+    WINDOW_S = 60.0
+
+    def __init__(self, limits: Limits, clock=time.monotonic, sleep=asyncio.sleep, margin: float = 0.05):
         self.rpm = max(1, limits.requests_per_minute)
         self.tpm = max(1, limits.tokens_per_minute)
-        self._req = float(self.rpm)
-        self._tok = float(self.tpm)
         self._clock = clock
         self._sleep = sleep
-        self._last = clock()
+        self._margin = margin  # seconds of slack, so clock skew with the provider cannot cause a 429
+        self._log: deque[list] = deque()  # [granted_at, tokens]
+        self._tokens = 0
         self._lock = asyncio.Lock()
 
-    def _refill(self) -> None:
-        now = self._clock()
-        dt = now - self._last
-        self._last = now
-        self._req = min(self.rpm, self._req + dt * self.rpm / 60.0)
-        self._tok = min(self.tpm, self._tok + dt * self.tpm / 60.0)
+    def _expire(self, now: float) -> None:
+        while self._log and now - self._log[0][0] >= self.WINDOW_S + self._margin:
+            self._tokens -= self._log.popleft()[1]
 
-    async def acquire(self, tokens: int) -> float:
-        """Block until one request and ``tokens`` tokens are available. Returns seconds waited."""
-        tokens = min(tokens, self.tpm)  # a single call larger than the bucket would never fit
-        waited = 0.0
+    async def acquire(self, tokens: int) -> list:
+        """Wait until one request with ``tokens`` tokens fits in the window. Returns a ticket for ``adjust``."""
+        tokens = min(int(tokens), self.tpm)  # a single call larger than the window would never fit
         async with self._lock:
             while True:
-                self._refill()
-                if self._req >= 1 and self._tok >= tokens:
-                    self._req -= 1
-                    self._tok -= tokens
-                    return waited
-                need_r = max(0.0, (1 - self._req) * 60.0 / self.rpm)
-                need_t = max(0.0, (tokens - self._tok) * 60.0 / self.tpm)
-                delay = max(need_r, need_t, 0.01)
-                await self._sleep(delay)
-                waited += delay
+                now = self._clock()
+                self._expire(now)
+                if len(self._log) < self.rpm and self._tokens + tokens <= self.tpm:
+                    ticket = [now, tokens]
+                    self._log.append(ticket)
+                    self._tokens += tokens
+                    return ticket
+                # Sleep until the oldest grant leaves the window.
+                oldest = self._log[0][0]
+                await self._sleep(max(0.01, oldest + self.WINDOW_S + self._margin - now))
 
-    def adjust(self, estimated: int, actual: int) -> None:
-        """Correct the token bucket once the real token count is known (may go negative)."""
-        self._tok += estimated - actual
+    def adjust(self, ticket: list, actual_tokens: int) -> None:
+        """Replace a grant's estimated token count with the real one once known."""
+        if ticket in self._log:
+            actual = min(int(actual_tokens), self.tpm)
+            self._tokens += actual - ticket[1]
+            ticket[1] = actual
 
 
 @dataclass

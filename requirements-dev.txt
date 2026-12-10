@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+matplotlib>=3.8
+./client

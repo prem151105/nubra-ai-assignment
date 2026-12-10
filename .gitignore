@@ -8,3 +8,6 @@ build/
 dist/
 reports/smoke*/
 .pytest_cache/
+
+# local runs
+reports/optimize_run*.log

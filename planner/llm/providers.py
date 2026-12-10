@@ -62,6 +62,12 @@ def _classify(resp: httpx.Response) -> ProviderError:
         if wait is not None and wait > QUOTA_WAIT_S or "per day" in full.lower():
             return ProviderError(f"quota exhausted (retry after {wait or 0:.0f}s): {body}", kind="quota", retryable=False, retry_after=wait, status=s)
         return ProviderError(f"rate limited: {body}", kind="rate_limit", retryable=True, retry_after=wait, status=s)
+    if s == 400 and ("json_validate_failed" in full or "failed to generate json" in full.lower()):
+        # Provider-side JSON mode rejected the model's output (Groq does this): a bad answer, worth one more try.
+        return ProviderError(f"invalid JSON output: {body}", kind="bad_output", retryable=True, status=s)
+    if s == 413:
+        # Request larger than the provider allows (e.g. Groq free-tier TPM). Retrying cannot help; fall back.
+        return ProviderError(f"request too large for this model/tier: {body}", kind="client", retryable=False, status=s)
     if s in (401, 403):
         return ProviderError(f"auth failed ({s}): {body}", kind="auth", retryable=False, status=s)
     if s == 408 or s >= 500 or s == 529:

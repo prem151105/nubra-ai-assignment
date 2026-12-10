@@ -63,6 +63,7 @@ models:
     price_per_million_tokens: {input: 0.075, output: 0.30}
     limits: {requests_per_minute: 30, tokens_per_minute: 8000}   # Groq free tier
     extra_body: {reasoning_effort: low}
+    roles: [analyze, verify, judge]   # free-tier TPM (8k) cannot hold a draft request (~6k in + 3k out)
 
   - id: gpt-oss-120b
     api: openai
@@ -72,6 +73,7 @@ models:
     price_per_million_tokens: {input: 0.15, output: 0.60}
     limits: {requests_per_minute: 30, tokens_per_minute: 8000}   # Groq free tier
     extra_body: {reasoning_effort: low}
+    roles: [analyze, verify, judge]   # free-tier TPM (8k) cannot hold a draft request (~6k in + 3k out)
 
 # Examples of other providers (uncomment and set the key variable):
 #  - id: claude-haiku

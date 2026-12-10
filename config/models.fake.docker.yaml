@@ -1,0 +1,25 @@
+# Offline configuration: three "models" served by the fake LLM (python -m planner.testing.fake_llm).
+# api_key_env "" means the endpoint needs no key.
+# Used for tests, load tests and failure-injection experiments; no API key needed.
+models:
+  - id: fake-small
+    api: openai
+    base_url: http://fake-llm:9000/v1
+    api_key_env: ""   # no key needed
+    model: fake-small
+    price_per_million_tokens: {input: 0.10, output: 0.40}
+    limits: {requests_per_minute: 600, tokens_per_minute: 2000000}
+  - id: fake-medium
+    api: openai
+    base_url: http://fake-llm:9000/v1
+    api_key_env: ""   # no key needed
+    model: fake-medium
+    price_per_million_tokens: {input: 0.50, output: 2.00}
+    limits: {requests_per_minute: 600, tokens_per_minute: 2000000}
+  - id: fake-large
+    api: openai
+    base_url: http://fake-llm:9000/v1
+    api_key_env: ""   # no key needed
+    model: fake-large
+    price_per_million_tokens: {input: 2.00, output: 8.00}
+    limits: {requests_per_minute: 600, tokens_per_minute: 2000000}

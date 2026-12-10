@@ -1,0 +1,23 @@
+{
+  "requests": 60,
+  "status_codes": {
+    "200": 60
+  },
+  "error_types": {},
+  "wall_s": 120.6,
+  "p50_s": 120.38,
+  "p95_s": 120.56,
+  "sum_request_cost_usd": 0.200025,
+  "ledger_spent_usd": 0.200022,
+  "ledger_reserved_usd": 0.0,
+  "cost_totals_match": true,
+  "unclean_failures": 0,
+  "provider": {
+    "requests": 180,
+    "ok": 180,
+    "e500": 0,
+    "e429": 0,
+    "rpm_violations": 0,
+    "max_inflight": 40
+  }
+}

@@ -9,6 +9,8 @@ class PlannerError(Exception):
     def __init__(self, message: str):
         super().__init__(message)
         self.message = message
+        # Set by the pipeline when a request fails part-way: what it had already spent.
+        self.usage: dict | None = None
 
 
 class BudgetExceeded(PlannerError):

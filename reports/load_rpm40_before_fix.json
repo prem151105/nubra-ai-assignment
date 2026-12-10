@@ -1,0 +1,14 @@
+{
+  "note": "Same test as load_rpm40.json, run with the earlier token-bucket limiter and before failed requests reported their spend",
+  "requests": 60,
+  "status_codes": {"429": 19, "200": 41},
+  "error_types": {"rate_limited": 19},
+  "wall_s": 151.8,
+  "p50_s": 76.05,
+  "p95_s": 147.25,
+  "sum_request_cost_usd": 0.136208,
+  "ledger_spent_usd": 0.198979,
+  "ledger_reserved_usd": 0.0,
+  "unclean_failures": 0,
+  "provider": {"requests": 227, "ok": 161, "e500": 0, "e429": 66, "rpm_violations": 66, "max_inflight": 40}
+}

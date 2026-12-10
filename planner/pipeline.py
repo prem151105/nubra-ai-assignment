@@ -17,7 +17,7 @@ from typing import Any
 
 from .config import SKIP, ModelConfig, StepSelection, load_pipeline_settings
 from .corpus import Corpus
-from .llm.errors import InvalidRequest
+from .llm.errors import PlannerError, InvalidRequest
 from .llm.limits import RequestBudget, UsageTracker
 from .llm.router import Router
 from .prompts import ANALYZE_SYSTEM, DRAFT_SYSTEM, VERIFY_SYSTEM
@@ -226,13 +226,20 @@ class Pipeline:
         report = VerificationReport()
         t0 = time.perf_counter()
 
-        queries = await self._analyze(scenario, sel["analyze"], budget, usage)
-        r = self.settings["retrieval"]
-        hits = await asyncio.to_thread(self.retriever.multi_search, queries, r["top_k_per_query"], r["max_chunks"])
-        draft, refmap = await self._draft(scenario, hits, sel["draft"], budget, usage)
-        answer = await asyncio.to_thread(self._check_citations, draft, refmap, report)
-        if sel["verify"].model != SKIP:
-            answer = await self._verify(answer, sel["verify"], budget, usage, report)
+        try:
+            queries = await self._analyze(scenario, sel["analyze"], budget, usage)
+            r = self.settings["retrieval"]
+            hits = await asyncio.to_thread(self.retriever.multi_search, queries, r["top_k_per_query"], r["max_chunks"])
+            draft, refmap = await self._draft(scenario, hits, sel["draft"], budget, usage)
+            answer = await asyncio.to_thread(self._check_citations, draft, refmap, report)
+            if sel["verify"].model != SKIP:
+                answer = await self._verify(answer, sel["verify"], budget, usage, report)
+        except PlannerError as e:
+            # A failed request may already have paid for some calls: report it, so the
+            # per-request costs a client sees always add up to the server's ledger.
+            e.usage = {"cost_usd": round(usage.cost, 6), "input_tokens": usage.input_tokens,
+                       "output_tokens": usage.output_tokens, "latency_ms": int((time.perf_counter() - t0) * 1000)}
+            raise
 
         used = []
         for step in ("analyze", "draft", "verify"):

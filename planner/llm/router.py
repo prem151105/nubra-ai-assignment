@@ -221,7 +221,7 @@ class Router:
         if last is None:
             raise UpstreamError(f"step {step}: no usable model (all circuits open or unknown)")
         if last.kind in ("rate_limit", "quota"):
-            raise RateLimited(f"step {step}: every model in the chain is rate limited")
+            raise RateLimited(f"step {step}: every model in the chain is rate limited ({last.kind}): {str(last)[:200]}")
         if last.kind == "timeout":
             raise UpstreamTimeout(f"step {step}: every model in the chain timed out")
         raise UpstreamError(f"step {step}: every model in the chain failed; last error: {last}")
@@ -236,7 +236,7 @@ class Router:
             reservation = self.ledger.reserve(worst, budget)  # raises BudgetExceeded before spending
             settled = False
             try:
-                await self.limiters[cfg.id].acquire(est_in + max_tokens)
+                ticket = await self.limiters[cfg.id].acquire(est_in + max_tokens)
                 t_call = time.perf_counter()
                 breaker.started()
                 comp = await self.providers[cfg.id].complete(system, user, max_tokens, json_mode)
@@ -245,7 +245,7 @@ class Router:
                 cost = cfg.price.cost(in_tok, out_tok)
                 self.ledger.settle(reservation, cost, in_tok, out_tok)
                 settled = True
-                self.limiters[cfg.id].adjust(est_in + max_tokens, in_tok + out_tok)
+                self.limiters[cfg.id].adjust(ticket, in_tok + out_tok)
                 if validate is not None:
                     try:
                         validate(comp.text)

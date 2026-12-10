@@ -69,20 +69,22 @@ class FakeLLM:
     seed: int = 7
     stats: dict = field(default_factory=lambda: {"requests": 0, "ok": 0, "e500": 0, "e429": 0, "hangs": 0,
                                                  "rpm_violations": 0, "max_inflight": 0, "inflight": 0})
-    _window: deque = field(default_factory=deque)
+    _windows: dict = field(default_factory=dict)
 
     def __post_init__(self):
         self.rng = random.Random(self.seed)
 
-    def _rpm_check(self) -> bool:
+    def _rpm_check(self, model: str) -> bool:
+        """Provider-side limit, per model, over a sliding 60 s window (as strict as real providers)."""
         if not self.rpm:
             return True
+        w = self._windows.setdefault(model, deque())
         now = time.monotonic()
-        while self._window and now - self._window[0] > 60:
-            self._window.popleft()
-        if len(self._window) >= self.rpm:
+        while w and now - w[0] >= 60:
+            w.popleft()
+        if len(w) >= self.rpm:
             return False
-        self._window.append(now)
+        w.append(now)
         return True
 
     async def handle(self, body: dict) -> tuple[int, dict, dict]:
@@ -91,7 +93,7 @@ class FakeLLM:
         st["inflight"] += 1
         st["max_inflight"] = max(st["max_inflight"], st["inflight"])
         try:
-            if not self._rpm_check():
+            if not self._rpm_check(str(body.get("model"))):
                 st["rpm_violations"] += 1
                 st["e429"] += 1
                 return 429, {"error": {"message": "rpm exceeded"}}, {"retry-after": "1"}

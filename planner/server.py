@@ -43,7 +43,11 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
     @app.exception_handler(PlannerError)
     async def planner_error(_: Request, exc: PlannerError):
         headers = {"Retry-After": "5"} if exc.status in (429, 503) else None
-        return _error(exc.status, exc.type, exc.message, headers)
+        resp = _error(exc.status, exc.type, exc.message, headers)
+        if exc.usage:
+            body = {"error": {"type": exc.type, "message": exc.message}, "usage": exc.usage}
+            resp = JSONResponse(body, status_code=exc.status, headers=headers)
+        return resp
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError):

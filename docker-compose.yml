@@ -1,0 +1,31 @@
+services:
+  planner:
+    build: .
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PLANNER_TOTAL_BUDGET_USD: ${PLANNER_TOTAL_BUDGET_USD:-5}
+      PLANNER_MAX_COST_PER_REQUEST_USD: ${PLANNER_MAX_COST_PER_REQUEST_USD:-0.05}
+    restart: unless-stopped
+
+  # Offline demo / load testing without any API key:
+  #   docker compose --profile fake up
+  # serves the planner backed by three fake OpenAI-compatible models with injected failures.
+  fake-llm:
+    profiles: ["fake"]
+    build: .
+    command: ["python", "-m", "planner.testing.fake_llm"]
+    environment:
+      FAKE_ERROR_RATE: "0.1"
+      FAKE_429_RATE: "0.05"
+
+  planner-fake:
+    profiles: ["fake"]
+    build: .
+    ports: ["8001:8000"]
+    depends_on: [fake-llm]
+    environment:
+      PLANNER_MODELS_FILE: config/models.fake.docker.yaml
+      PLANNER_SELECTED_FILE: config/selected.fake.yaml

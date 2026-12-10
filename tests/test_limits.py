@@ -20,7 +20,7 @@ class FakeClock:
         await asyncio.sleep(0)
 
 
-def test_rate_limiter_never_exceeds_rpm():
+def test_rate_limiter_never_exceeds_rpm_in_any_sliding_window():
     clock = FakeClock()
     lim = RateLimiter(Limits(requests_per_minute=60, tokens_per_minute=10**9), clock=clock, sleep=clock.sleep)
     stamps = []
@@ -34,25 +34,27 @@ def test_rate_limiter_never_exceeds_rpm():
 
     asyncio.run(main())
     stamps.sort()
-    # In any 60 s window at most 60 (+ the initial full bucket of 60) requests.
-    for i, t in enumerate(stamps):
-        in_window = sum(1 for s in stamps if t <= s < t + 60)
-        assert in_window <= 120
-    # Long-run rate: 300 requests need about (300 - 60) seconds at 1 req/s.
-    assert stamps[-1] >= 235
+    # Strict: in every 60 s window at most 60 requests (a token bucket allows ~120 here).
+    for t in stamps:
+        assert sum(1 for s in stamps if t <= s < t + 60) <= 60
+    assert stamps[-1] >= 4 * 60  # 300 requests at 60/min need 4+ minutes
 
 
-def test_rate_limiter_token_bucket():
+def test_rate_limiter_token_window_and_adjust():
     clock = FakeClock()
     lim = RateLimiter(Limits(requests_per_minute=10**6, tokens_per_minute=6000), clock=clock, sleep=clock.sleep)
 
     async def main():
-        for _ in range(10):
-            await lim.acquire(3000)
+        for _ in range(4):
+            t = await lim.acquire(3000)      # estimate
+            lim.adjust(t, 1000)              # real usage was lower: frees window capacity
+        assert clock.t == 0                  # 4 x 1000 real tokens fit in one window
+        await lim.acquire(2000)              # 4000 + 2000 = 6000: still fits
+        assert clock.t == 0
+        await lim.acquire(1)                 # window full -> waits for the oldest grant to expire
+        assert clock.t >= 60
 
     asyncio.run(main())
-    # 30,000 tokens at 6,000/min with a 6,000 starting bucket -> >= 4 minutes.
-    assert clock.t >= 240 - 1e-6
 
 
 def test_ledger_never_overspends_under_concurrency():

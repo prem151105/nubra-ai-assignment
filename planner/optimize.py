@@ -173,6 +173,9 @@ class Optimizer:
                                           user="ping", max_tokens=200, json_mode=True, budget=None, usage=usage, max_retries=2)
                 return mid, None
             except PlannerError as e:
+                if e.type == "rate_limited" and "quota" not in e.message.lower():
+                    # A per-minute limit is not an outage: the limiter will pace the real calls.
+                    return mid, None
                 return mid, f"{e.type}: {' '.join(e.message.split())[:160]}"
 
         import asyncio
@@ -248,7 +251,7 @@ class Optimizer:
 
         # Screen drafters, cheapest first.
         q0: dict[str, float] = {}
-        for m in self.by_price:
+        for m in [m for m in self.by_price if self.models[m].can("draft")]:
             r = await self.run_combo((SKIP, m, SKIP), "screen", self.subset)
             if r:
                 q0[m] = r.quality_answered
@@ -257,7 +260,8 @@ class Optimizer:
             return self.finish(None)
 
         # Helper uplift with the cheapest healthy model as analyzer / verifier.
-        cheapest = self.by_price[0]
+        helpers = [m for m in self.by_price if self.models[m].can("analyze") and self.models[m].can("verify")]
+        cheapest = helpers[0] if helpers else self.by_price[0]
         top = sorted(q0, key=lambda m: -q0[m])[:2]
         d_an, d_ver = [], []
         for d in top:
@@ -274,12 +278,14 @@ class Optimizer:
         # Prune with an optimistic bound, then confirm in order of estimated cost.
         M = self.by_price
         candidates = []
-        for a, d, v in product([SKIP, *M], [m for m in M if m in q0], [SKIP, *M]):
+        A = [m for m in M if self.models[m].can("analyze")]
+        V = [m for m in M if self.models[m].can("verify")]
+        for a, d, v in product([SKIP, *A], [m for m in M if m in q0], [SKIP, *V]):
             ub = q0[d] + (max(up_an, 0) if a != SKIP else 0) + (max(up_ver, 0) if v != SKIP else 0) + self.slack
             if ub >= self.min_quality:
                 candidates.append((a, d, v))
         candidates.sort(key=lambda c: (self.est_cost(c), c))
-        total = (len(M) + 1) ** 2 * len(M)
+        total = (len(A) + 1) * (len(V) + 1) * len([m for m in M if self.models[m].can("draft")])
         log.info("%d of %d combinations survive pruning", len(candidates), total)
         self.search_stats = {"combinations_total": total, "survived_pruning": len(candidates)}
 
@@ -316,8 +322,9 @@ class Optimizer:
 
         def fallbacks(i: int, primary: str) -> list[str]:
             known = sorted((m for m in role_q[i] if m != primary), key=lambda m: (-role_q[i][m], self._price_key(m)))
-            rest = [m for m in self.by_price if m != primary and m not in known]
-            return known + rest + [m for m in self.unhealthy if m != primary]
+            role = LLM_STEPS[i]
+            rest = [m for m in self.by_price if m != primary and m not in known and self.all_models[m].can(role)]
+            return known + rest + [m for m in self.unhealthy if m != primary and self.all_models[m].can(role)]
 
         steps = {}
         for i, step in enumerate(LLM_STEPS):
