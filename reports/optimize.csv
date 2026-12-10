@@ -1,9 +1,8 @@
 phase,eval_set,model_analyze,model_draft,model_verify,n_scenarios,quality,quality_answered,availability,accuracy,citation_recall,hallucination_rate,draft_citations_dropped_rate,cost_per_answer_usd,est_cost_per_answer_usd,p50_latency_ms,p95_latency_ms,errors,meets_bar,note,run_spend_usd,total_spend_usd,wall_s
-health,-,,flash-lite-3.5,,,,,,,,,,,,,,0,,ok,,0.0,
-health,-,,flash-2.5,,,,,,,,,,,,,,0,,ok,,0.0,
-health,-,,flash-3-preview,,,,,,,,,,,,,,0,,ok,,0.0,
-health,-,,flash-3.6,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57552s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.0,
-health,-,,flash-3.5,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57551s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.0,
-health,-,,gpt-oss-20b,,,,,,,,,,,,,,0,,ok,,0.0,
-health,-,,gpt-oss-120b,,,,,,,,,,,,,,0,,ok,,0.0,
-baseline,full,flash-3-preview,flash-3-preview,flash-3-preview,23,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.014696,0,0,23,False,"UNAVAILABLE: 23 errors, e.g. rate_limited: step draft: every model in the chain is rate limited (quota): quota exhausted (retry after 57551s): [{ ""er",0.0,0.0,120.5
+health,-,,flash-lite-3.5,,,,,,,,,,,,,,0,,ok,,0.000105,
+health,-,,flash-2.5,,,,,,,,,,,,,,0,,ok,,0.000105,
+health,-,,flash-3-preview,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57374s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000105,
+health,-,,flash-3.6,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57374s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000105,
+health,-,,flash-3.5,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57374s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000105,
+health,-,,gpt-oss-20b,,,,,,,,,,,,,,0,,ok,,0.000105,
+health,-,,gpt-oss-120b,,,,,,,,,,,,,,0,,ok,,0.000105,

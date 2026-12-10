@@ -169,8 +169,9 @@ class Optimizer:
         async def probe(mid: str):
             usage = UsageTracker()
             try:
+                # A unique prompt so the response cache can never answer the probe.
                 await self.rt.router.call(step="health", chain=[mid], system="Reply with the JSON object {\"ok\": true}.",
-                                          user="ping", max_tokens=200, json_mode=True, budget=None, usage=usage, max_retries=2)
+                                          user=f"ping {time.time_ns()}", max_tokens=200, json_mode=True, budget=None, usage=usage, max_retries=2)
                 return mid, None
             except PlannerError as e:
                 if e.type == "rate_limited" and "quota" not in e.message.lower():
