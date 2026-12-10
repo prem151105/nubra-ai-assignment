@@ -25,6 +25,7 @@ import json
 import logging
 import random
 import time
+from collections import deque
 from pathlib import Path
 
 import httpx
@@ -38,10 +39,28 @@ log = logging.getLogger("planner.router")
 
 
 class CircuitBreaker:
-    def __init__(self, threshold: int = 5, cooldown_s: float = 30.0):
-        self.threshold = threshold
+    """Opens when a model's *failure rate* over its recent calls is very high.
+
+    An earlier version opened after N consecutive failures. Under parallel load
+    that misfired: with 30 requests in flight, failures from different requests
+    interleave, so a 30% transient error rate produced "N in a row" within
+    milliseconds and every model's circuit opened at once. A rate over a window
+    with a minimum number of calls only trips when the provider is really down.
+
+    Second pitfall, also found under load: failures come back fast (an
+    instant 500) while successes take seconds, so in a burst the first
+    *completed* calls are nearly all failures. The rate is therefore measured
+    against calls *started* in the time window, which includes the in-flight
+    calls that will succeed.
+    """
+
+    def __init__(self, window_s: float = 30.0, min_calls: int = 10, failure_rate: float = 0.8, cooldown_s: float = 15.0):
+        self.window_s = window_s
+        self.min_calls = min_calls
+        self.failure_rate = failure_rate
         self.cooldown_s = cooldown_s
-        self.failures = 0
+        self.starts: deque[float] = deque()
+        self.failures: deque[float] = deque()
         self.open_until = 0.0
 
     def is_open(self) -> bool:
@@ -49,16 +68,26 @@ class CircuitBreaker:
 
     def open_for(self, seconds: float) -> None:
         self.open_until = max(self.open_until, time.monotonic() + seconds)
-        self.failures = 0
+        self.starts.clear()
+        self.failures.clear()
+
+    def _trim(self, now: float) -> None:
+        for q in (self.starts, self.failures):
+            while q and now - q[0] > self.window_s:
+                q.popleft()
+
+    def started(self) -> None:
+        self.starts.append(time.monotonic())
 
     def record(self, ok: bool) -> None:
+        now = time.monotonic()
+        self._trim(now)
         if ok:
-            self.failures = 0
             return
-        self.failures += 1
-        if self.failures >= self.threshold:
-            self.open_until = time.monotonic() + self.cooldown_s
-            self.failures = 0
+        self.failures.append(now)
+        n = len(self.starts)
+        if n >= self.min_calls and len(self.failures) / n >= self.failure_rate:
+            self.open_for(self.cooldown_s)
 
 
 class ResponseCache:
@@ -149,18 +178,26 @@ class Router:
         if not chain:
             raise ConfigError(f"no models configured for step {step!r}")
         last: ProviderError | None = None
+        usable, open_circuit = [], []
         for model_id in chain:
             cfg = self.models.get(model_id)
             if cfg is None:
                 usage.note(f"{step}: unknown model {model_id}")
-                continue
-            if cfg.api_key is None and cfg.api_key_env:
+            elif cfg.api_key is None and cfg.api_key_env:
                 usage.note(f"{step}: skipped {model_id} ({cfg.api_key_env} not set)")
                 last = ProviderError(f"{cfg.api_key_env} not set", kind="auth", retryable=False)
-                continue
-            if self.breakers[model_id].is_open():
+            elif self.breakers[model_id].is_open():
                 usage.note(f"{step}: skipped {model_id} (circuit open)")
-                continue
+                open_circuit.append(model_id)
+            else:
+                usable.append(model_id)
+        if not usable and open_circuit:
+            # Every circuit is open. Rather than fail without trying, probe the model whose
+            # circuit closes soonest (half-open): if the provider has recovered, we succeed.
+            usable = [min(open_circuit, key=lambda m: self.breakers[m].open_until)]
+            usage.note(f"{step}: all circuits open; probing {usable[0]}")
+        for model_id in usable:
+            cfg = self.models[model_id]
             mt = min(max_tokens, cfg.max_output_tokens)
 
             key = self._cache_key(cfg, system, user, mt) if self.cache else None
@@ -201,6 +238,7 @@ class Router:
             try:
                 await self.limiters[cfg.id].acquire(est_in + max_tokens)
                 t_call = time.perf_counter()
+                breaker.started()
                 comp = await self.providers[cfg.id].complete(system, user, max_tokens, json_mode)
                 in_tok = comp.input_tokens or est_in
                 out_tok = comp.output_tokens or estimate_tokens(comp.text)

@@ -1,0 +1,281 @@
+2026-12-10 21:08:14,272 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:16,022 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:16,100 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:16,133 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:16,905 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:17,056 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:08:17,154 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:08:19,008 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:21,427 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:21,430 WARNING planner.router: step=analyze model=flash-3-preview failed kind=server; trying next model
+2026-12-10 21:08:21,735 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:21,738 WARNING planner.router: step=draft model=flash-3-preview failed kind=server; trying next model
+2026-12-10 21:08:35,108 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:35,110 WARNING planner.router: step=draft model=flash-3-preview failed kind=server; trying next model
+2026-12-10 21:08:38,417 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:08:38,419 WARNING planner.router: step=draft model=flash-3-preview failed kind=quota; trying next model
+2026-12-10 21:08:38,422 INFO planner.optimize: baseline  full   flash-3-preview/flash-3-preview/flash-3-preview q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.005
+2026-12-10 21:08:39,839 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:40,068 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:40,373 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:40,878 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:41,376 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:41,379 WARNING planner.router: step=draft model=flash-2.5 failed kind=server; trying next model
+2026-12-10 21:08:42,126 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:42,128 WARNING planner.router: step=draft model=flash-2.5 failed kind=server; trying next model
+2026-12-10 21:08:42,470 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:42,472 WARNING planner.router: step=draft model=flash-2.5 failed kind=server; trying next model
+2026-12-10 21:08:45,802 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:47,440 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:47,450 INFO planner.optimize: screen    subset skip/flash-2.5/skip                      q=0.087 acc=0.071 hal=0.556 $/ans=0.0039 spent=$0.009
+2026-12-10 21:08:49,032 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:49,776 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:50,529 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:50,780 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:51,777 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:53,265 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:54,559 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:54,708 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:54,982 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:55,432 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:08:55,937 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:58,258 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:58,401 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:59,012 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:08:59,789 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:09:15,948 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:09:16,136 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:09:36,486 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:09:58,163 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:00,682 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:00,693 INFO planner.optimize: screen    subset skip/flash-lite-3.5/skip                 q=0.539 acc=0.408 hal=0.000 $/ans=0.0031 spent=$0.031
+2026-12-10 21:10:01,024 INFO planner.optimize: screen    subset skip/flash-3-preview/skip                q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.031
+2026-12-10 21:10:02,437 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:02,576 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:03,877 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:05,079 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:06,035 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:07,558 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:09,081 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:09,928 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:11,076 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:11,261 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:11,431 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:10:12,512 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:12,636 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:12,809 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:10:13,932 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:21,116 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:24,116 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:24,882 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:10:30,440 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:10:30,566 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:10:47,936 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:47,937 WARNING planner.router: step=draft model=flash-lite-3.5 failed kind=server; trying next model
+2026-12-10 21:10:53,233 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:55,796 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:55,799 WARNING planner.router: step=analyze model=flash-2.5 failed kind=server; trying next model
+2026-12-10 21:10:55,801 INFO planner.optimize: uplift    subset flash-2.5/flash-lite-3.5/skip            q=0.328 acc=0.251 hal=0.188 $/ans=0.0040 spent=$0.050
+2026-12-10 21:10:56,582 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:57,456 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:10:57,794 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:58,480 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:59,269 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:10:59,398 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:09,041 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:09,061 INFO planner.optimize: uplift    subset skip/flash-lite-3.5/flash-2.5            q=0.539 acc=0.408 hal=0.000 $/ans=0.0036 spent=$0.053
+2026-12-10 21:11:14,366 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:15,852 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:16,452 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:11:18,045 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:18,473 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:18,716 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:19,323 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:21,195 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:11:21,781 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:23,782 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:11:24,701 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:41,097 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:41,101 WARNING planner.router: step=draft model=flash-2.5 failed kind=rate_limit; trying next model
+2026-12-10 21:11:41,535 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:42,214 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:11:47,926 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:54,592 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:11:55,449 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:05,951 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:08,197 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:10,776 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:12,577 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:12,587 INFO planner.optimize: uplift    subset flash-2.5/flash-2.5/skip                 q=0.402 acc=0.253 hal=0.091 $/ans=0.0033 spent=$0.070
+2026-12-10 21:12:14,168 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:12:15,694 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:20,610 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:12:21,339 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:26,121 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:39,482 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:12:42,940 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:44,233 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:51,539 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:12:55,619 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:12:55,621 WARNING planner.router: step=draft model=flash-2.5 failed kind=server; trying next model
+2026-12-10 21:13:00,186 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:04,871 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:07,553 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:08,920 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:12,945 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:15,774 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:17,846 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:17,857 INFO planner.optimize: uplift    subset skip/flash-2.5/flash-2.5                 q=0.396 acc=0.224 hal=0.083 $/ans=0.0033 spent=$0.085
+2026-12-10 21:13:17,857 INFO planner.optimize: helper uplift: analyze +0.314, verify +0.308
+2026-12-10 21:13:17,858 INFO planner.optimize: 15 of 48 combinations survive pruning
+2026-12-10 21:13:19,136 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:20,039 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:20,790 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:21,862 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:28,286 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:28,310 INFO planner.optimize: search    subset skip/flash-lite-3.5/flash-lite-3.5       q=0.539 acc=0.408 hal=0.000 $/ans=0.0036 spent=$0.088
+2026-12-10 21:13:29,695 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:30,000 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:13:33,204 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:33,348 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:13:33,479 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:33,644 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:13:38,642 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:13:48,313 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:49,680 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:50,254 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:50,920 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:51,342 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:13:51,727 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:53,236 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:55,428 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:55,517 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:13:58,997 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:13:59,197 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:14:02,993 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:06,338 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:09,002 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:09,668 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:09,677 INFO planner.optimize: search    subset flash-lite-3.5/flash-lite-3.5/skip       q=0.514 acc=0.348 hal=0.000 $/ans=0.0035 spent=$0.111
+2026-12-10 21:14:10,096 INFO planner.optimize: search    subset skip/flash-lite-3.5/flash-3-preview      q=0.050 acc=0.083 hal=1.000 $/ans=0.0024 spent=$0.111
+2026-12-10 21:14:11,583 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:13,689 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:14,007 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:15,067 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:15,718 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:15,942 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:19,922 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:32,009 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:32,610 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:32,754 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:34,459 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:35,245 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:14:52,176 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:57,368 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:14:59,931 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:14:59,932 WARNING planner.router: step=draft model=flash-lite-3.5 failed kind=server; trying next model
+2026-12-10 21:15:00,931 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:01,813 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:01,818 INFO planner.optimize: search    subset flash-2.5/flash-lite-3.5/flash-2.5       q=0.478 acc=0.390 hal=0.067 $/ans=0.0044 spent=$0.117
+2026-12-10 21:15:03,372 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:03,687 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:03,776 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:04,292 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:04,795 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:10,286 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:12,661 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:16,786 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:20,941 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:20,948 INFO planner.optimize: search    subset flash-2.5/flash-lite-3.5/flash-lite-3.5  q=0.553 acc=0.431 hal=0.000 $/ans=0.0042 spent=$0.124
+2026-12-10 21:15:21,376 INFO planner.optimize: search    subset flash-2.5/flash-lite-3.5/flash-3-preview q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.124
+2026-12-10 21:15:22,193 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:15:22,747 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:15:22,980 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:23,753 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:15:24,202 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:25,381 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:38,533 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:15:40,522 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-10 21:15:40,523 WARNING planner.router: step=verify model=flash-2.5 failed kind=rate_limit; trying next model
+2026-12-10 21:15:56,978 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:57,002 INFO planner.optimize: search    subset flash-lite-3.5/flash-lite-3.5/flash-2.5  q=0.388 acc=0.248 hal=0.100 $/ans=0.0037 spent=$0.126
+2026-12-10 21:15:58,130 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:15:58,687 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:15:58,997 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:15:59,683 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-10 21:16:00,228 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:16:00,660 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:16:04,355 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:16:16,210 INFO httpx: HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions "HTTP/1.1 200 OK"
+2026-12-10 21:16:16,216 INFO planner.optimize: search    subset flash-lite-3.5/flash-lite-3.5/flash-lite-3.5 q=0.514 acc=0.348 hal=0.000 $/ans=0.0040 spent=$0.128
+2026-12-10 21:16:16,560 INFO planner.optimize: search    subset flash-lite-3.5/flash-lite-3.5/flash-3-preview q=0.000 acc=0.000 hal=1.000 $/ans=0.0027 spent=$0.128
+2026-12-10 21:16:16,562 INFO planner.optimize: search    subset flash-3-preview/flash-lite-3.5/skip      q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.128
+2026-12-10 21:16:16,563 INFO planner.optimize: search    subset flash-3-preview/flash-lite-3.5/flash-2.5 q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.128
+2026-12-10 21:16:16,564 INFO planner.optimize: search    subset flash-3-preview/flash-lite-3.5/flash-lite-3.5 q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.128
+2026-12-10 21:16:16,566 INFO planner.optimize: search    subset flash-3-preview/flash-lite-3.5/flash-3-preview q=0.000 acc=0.000 hal=1.000 $/ans=0.0000 spent=$0.128
+{
+  "steps": {
+    "analyze": {
+      "model": "flash-3-preview",
+      "fallbacks": [
+        "flash-2.5",
+        "flash-lite-3.5"
+      ]
+    },
+    "draft": {
+      "model": "flash-3-preview",
+      "fallbacks": [
+        "flash-2.5",
+        "flash-lite-3.5"
+      ]
+    },
+    "verify": {
+      "model": "flash-3-preview",
+      "fallbacks": [
+        "flash-2.5",
+        "flash-lite-3.5"
+      ]
+    }
+  },
+  "meets_quality_bar": false,
+  "min_quality": 0.8,
+  "evaluation": {
+    "model_analyze": "flash-3-preview",
+    "model_draft": "flash-3-preview",
+    "model_verify": "flash-3-preview",
+    "n_scenarios": 23,
+    "quality": 0.0,
+    "accuracy": 0.0,
+    "citation_recall": 0.0,
+    "hallucination_rate": 1.0,
+    "draft_citations_dropped_rate": 0.0,
+    "cost_per_answer_usd": 0.0,
+    "p50_latency_ms": 0,
+    "p95_latency_ms": 0,
+    "errors": 23
+  },
+  "baseline_strongest_everywhere": {
+    "model_analyze": "flash-3-preview",
+    "model_draft": "flash-3-preview",
+    "model_verify": "flash-3-preview",
+    "n_scenarios": 23,
+    "quality": 0.0,
+    "accuracy": 0.0,
+    "citation_recall": 0.0,
+    "hallucination_rate": 1.0,
+    "draft_citations_dropped_rate": 0.0,
+    "cost_per_answer_usd": 0.0,
+    "p50_latency_ms": 0,
+    "p95_latency_ms": 0,
+    "errors": 23
+  },
+  "search": {
+    "combinations_evaluated": 21,
+    "spent_usd": 0.1283,
+    "budget_usd": 3.0,
+    "stopped_reason": null,
+    "judge": "flash-3-preview"
+  }
+}
+
+wrote D:\office\compliance-planner\config\selected.yaml and D:\office\compliance-planner\reports\optimize.csv; spent $0.1283 of $3.0

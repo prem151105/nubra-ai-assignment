@@ -53,6 +53,16 @@ class ComboResult:
         return self._mean(lambda r: r.score.quality if r.score else 0.0)
 
     @property
+    def quality_answered(self) -> float:
+        """Mean quality over scenarios that got an answer (provider outages excluded)."""
+        ok = [r.score.quality for r in self.runs if r.score]
+        return sum(ok) / len(ok) if ok else 0.0
+
+    @property
+    def availability(self) -> float:
+        return sum(1 for r in self.runs if r.ok and r.score) / len(self.runs) if self.runs else 0.0
+
+    @property
     def accuracy(self) -> float:
         return self._mean(lambda r: r.score.accuracy if r.score else 0.0)
 
@@ -99,6 +109,8 @@ class ComboResult:
             **{f"model_{k}": v for k, v in self.selection.items()},
             "n_scenarios": self.n,
             "quality": round(self.quality, 4),
+            "quality_answered": round(self.quality_answered, 4),
+            "availability": round(self.availability, 4),
             "accuracy": round(self.accuracy, 4),
             "citation_recall": round(self.citation_recall, 4),
             "hallucination_rate": round(self.hallucination_rate, 4),
@@ -111,7 +123,7 @@ class ComboResult:
 
 
 async def run_scenario(rt: Runtime, scenario: dict, selection: dict[str, StepSelection], judge_chain: list[str] | None,
-                       max_cost_usd: float | None) -> ScenarioRun:
+                       max_cost_usd: float | None, strict_judge: bool = False) -> ScenarioRun:
     try:
         res = await rt.pipeline.run(scenario["scenario"], max_cost_usd=max_cost_usd, selection=selection)
     except BudgetExceeded:
@@ -127,7 +139,11 @@ async def run_scenario(rt: Runtime, scenario: dict, selection: dict[str, StepSel
     except BudgetExceeded:
         raise
     except PlannerError as e:
-        # Judge unavailable: fall back to the offline keyword scorer rather than losing the data point.
+        if strict_judge:
+            # The optimizer compares combinations, so every score must come from the same judge.
+            return ScenarioRun(scenario["id"], False, f"judge {e.type}: {e.message}", res.usage.cost, res.usage.billed,
+                               latency, None, answer=res.answer)
+        # Plain eval: fall back to the offline keyword scorer rather than losing the data point.
         score = await score_answer(rt.corpus, scenario, res.answer)
         score.judged_by = f"keywords (judge failed: {e.type})"
     return ScenarioRun(
@@ -138,12 +154,12 @@ async def run_scenario(rt: Runtime, scenario: dict, selection: dict[str, StepSel
 
 
 async def evaluate(rt: Runtime, scenarios: list[dict], selection: dict[str, StepSelection], *, judge_chain: list[str] | None,
-                   concurrency: int = 6, max_cost_usd: float | None = None) -> ComboResult:
+                   concurrency: int = 6, max_cost_usd: float | None = None, strict_judge: bool = False) -> ComboResult:
     sem = asyncio.Semaphore(concurrency)
 
     async def one(s):
         async with sem:
-            return await run_scenario(rt, s, selection, judge_chain, max_cost_usd)
+            return await run_scenario(rt, s, selection, judge_chain, max_cost_usd, strict_judge)
 
     runs = await asyncio.gather(*(one(s) for s in scenarios))
     return ComboResult({k: v.model for k, v in selection.items()}, list(runs))

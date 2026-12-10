@@ -1,0 +1,53 @@
+# Written by `python -m planner optimize`. Edit by hand only to pin a model.
+steps:
+  analyze:
+    model: flash-3-preview
+    fallbacks:
+    - flash-2.5
+    - flash-lite-3.5
+  draft:
+    model: flash-3-preview
+    fallbacks:
+    - flash-2.5
+    - flash-lite-3.5
+  verify:
+    model: flash-3-preview
+    fallbacks:
+    - flash-2.5
+    - flash-lite-3.5
+meets_quality_bar: false
+min_quality: 0.8
+evaluation:
+  model_analyze: flash-3-preview
+  model_draft: flash-3-preview
+  model_verify: flash-3-preview
+  n_scenarios: 23
+  quality: 0.0
+  accuracy: 0.0
+  citation_recall: 0.0
+  hallucination_rate: 1.0
+  draft_citations_dropped_rate: 0.0
+  cost_per_answer_usd: 0.0
+  p50_latency_ms: 0
+  p95_latency_ms: 0
+  errors: 23
+baseline_strongest_everywhere:
+  model_analyze: flash-3-preview
+  model_draft: flash-3-preview
+  model_verify: flash-3-preview
+  n_scenarios: 23
+  quality: 0.0
+  accuracy: 0.0
+  citation_recall: 0.0
+  hallucination_rate: 1.0
+  draft_citations_dropped_rate: 0.0
+  cost_per_answer_usd: 0.0
+  p50_latency_ms: 0
+  p95_latency_ms: 0
+  errors: 23
+search:
+  combinations_evaluated: 21
+  spent_usd: 0.1283
+  budget_usd: 3.0
+  stopped_reason: null
+  judge: flash-3-preview

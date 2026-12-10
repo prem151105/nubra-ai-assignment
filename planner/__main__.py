@@ -48,13 +48,28 @@ def cmd_optimize(args) -> None:
     from .optimize import Optimizer
     from .runtime import build_runtime
 
+    import os
+
+    os.environ["PLANNER_MAX_RETRIES"] = str(args.retries)  # provider 503 spikes are transient; be patient while measuring
     models = load_models()
     scenarios = load_scenarios(args.eval)
+    baseline: bool | tuple = True
+    if args.baseline == "none":
+        baseline = False
+    elif args.baseline:
+        parts = tuple(x.strip() for x in args.baseline.split(","))
+        if len(parts) == 1:
+            parts = parts * 3
+        if len(parts) != 3 or any(p != SKIP and p not in models for p in parts):
+            sys.exit("--baseline takes MODEL or ANALYZE,DRAFT,VERIFY with configured model ids (or 'none')")
+        baseline = parts
     rt = build_runtime(use_cache=not args.no_cache, total_budget=args.budget_usd)
+    # One judge only: every score in a comparison must come from the same grader.
+    judge = _judge_chain(models, args.judge)[:1]
     opt = Optimizer(
         rt, models, scenarios, min_quality=args.min_quality, budget_usd=args.budget_usd,
-        judge=_judge_chain(models, args.judge), subset_size=args.subset, concurrency=args.concurrency,
-        baseline=not args.no_baseline, report_path=Path(args.report), selected_path=Path(args.out),
+        judge=judge, subset_size=args.subset, concurrency=args.concurrency,
+        baseline=baseline, report_path=Path(args.report), selected_path=Path(args.out),
     )
 
     async def go():
@@ -139,8 +154,10 @@ def main(argv=None) -> None:
     o.add_argument("--budget-usd", type=float, default=5.0, help="hard cap on money the search may spend")
     o.add_argument("--judge", default=None, help="model id used to grade answers (default: most expensive configured)")
     o.add_argument("--subset", type=int, default=6, help="screening subset size")
-    o.add_argument("--concurrency", type=int, default=6)
-    o.add_argument("--no-baseline", action="store_true", help="skip the strongest-everywhere baseline run")
+    o.add_argument("--concurrency", type=int, default=4)
+    o.add_argument("--baseline", default=None, help="MODEL or ANALYZE,DRAFT,VERIFY run on the full set as the "
+                   "'before optimisation' reference (default: most expensive healthy model everywhere; 'none' to skip)")
+    o.add_argument("--retries", type=int, default=5, help="attempts per model call while measuring")
     o.add_argument("--no-cache", action="store_true")
     o.add_argument("--out", default=str(ROOT / "config" / "selected.yaml"))
     o.add_argument("--report", default=str(ROOT / "reports" / "optimize.csv"))

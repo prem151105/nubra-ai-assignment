@@ -5,7 +5,7 @@
 #   api: anthropic  -> Anthropic Messages API
 #
 # Keys are never stored here: api_key_env names the environment variable to read.
-# Prices are USD per 1M tokens (list prices, Dec 2026). For "thinking" models the
+# Prices are USD per 1M tokens (list prices, Dec 2026; Gemini 3.6 Flash intro price until 31 Dec 2026). For "thinking" models the
 # reasoning tokens are billed as output; the client counts them (see providers.py).
 # After changing this file, run `python -m planner optimize ...` to re-select models.
 
@@ -53,6 +53,24 @@ models:
     model: gemini-3.5-flash
     price_per_million_tokens: {input: 1.50, output: 9.00}
     limits: {requests_per_minute: 10, tokens_per_minute: 250000}
+    extra_body: {reasoning_effort: low}
+
+  - id: gpt-oss-20b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-20b
+    price_per_million_tokens: {input: 0.075, output: 0.30}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}   # Groq free tier
+    extra_body: {reasoning_effort: low}
+
+  - id: gpt-oss-120b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    price_per_million_tokens: {input: 0.15, output: 0.60}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}   # Groq free tier
     extra_body: {reasoning_effort: low}
 
 # Examples of other providers (uncomment and set the key variable):

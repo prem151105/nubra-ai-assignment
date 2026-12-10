@@ -1,0 +1,4 @@
+steps:
+  analyze: {model: fake-small, fallbacks: [fake-medium]}
+  draft: {model: fake-medium, fallbacks: [fake-large]}
+  verify: {model: fake-small, fallbacks: [fake-medium]}
