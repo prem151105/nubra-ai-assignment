@@ -166,7 +166,51 @@ documents that must be cited, and documents that must not be relied on as curren
 | **cost per answer** | measured provider tokens × configured prices (judge excluded) |
 | **latency p50/p95** | wall time per answer, sum of model calls + local work |
 
-<!-- RESULTS -->
+## Results (real models, free tiers)
+
+Write-up: [`docs/writeup.pdf`](docs/writeup.pdf). Raw data: [`reports/optimize.csv`](reports/optimize.csv),
+[`config/selected.yaml`](config/selected.yaml), [`reports/eval.csv`](reports/eval.csv),
+[`reports/eval_summary.json`](reports/eval_summary.json), [`reports/eval_answers.json`](reports/eval_answers.json).
+
+**Selected:** draft with `nim-glm-5.3-flash` (NVIDIA NIM), no analyze/verify step; fallbacks in `selected.yaml`.
+Judge: `nim-nemotron-3.5-super`, a judge-only model, so no candidate grades itself.
+
+| Full eval, 23 scenarios | Quality | Accuracy | Citation recall | Hallucination | $/answer | p50 latency |
+|---|---|---|---|---|---|---|
+| Baseline: `nim-kimi-k3.1-pro` in every step | 0.862 | 0.789 | 0.942 | 0.0% | $0.04436 | 155 s |
+| **Selected: `nim-glm-5.3-flash` draft only** | **0.881** | **0.809** | **0.986** | 0.8% | **$0.00183** | 187 s |
+
+Cost per answer fell 95.9% (24×) while quality rose; latency is the trade-off. The search spent $0.095 of the $5
+cap (cached responses from two earlier attempts that stopped when the Groq judge hit its daily quota).
+
+![quality vs cost](docs/figures/pareto.png)
+
+**Retrieval** (share of eval key points whose annotated source page reaches the model; no LLM involved,
+[`reports/retrieval_recall.csv`](reports/retrieval_recall.csv)):
+
+| Method | 14 chunks | 20 | 24 | 28 |
+|---|---|---|---|---|
+| BM25 + synonyms | 51% | 60% | – | 63% |
+| **Hybrid BM25 + bge-small (used, 24)** | 62% | 72% | **75%** | 79% |
+| + MiniLM cross-encoder reranker | 62% | 67% | 75% | 78% |
+
+Rerankers gave no gain for ~6 s of CPU per request, so they are not used.
+
+**Load** ([`reports/`](reports/), `scripts/load_test.py`): 60 concurrent requests against 40-RPM providers went from
+41/60 OK with 66 provider rate-limit violations (token bucket) to 60/60 OK and 0 violations (sliding-window log);
+per-request costs and the ledger agree to $10^-5.
+
+### Research this design draws on
+
+- Cormack, Clarke & Büttcher (2009), *Reciprocal Rank Fusion*: fusing BM25 and dense rankings.
+- Anthropic (2024), *Contextual Retrieval*: hybrid BM25 + embeddings cut retrieval failures by 49%.
+- Liu et al. (TACL 2024), *Lost in the Middle*: strongest excerpts at the start and end of the context.
+- Magesh et al. (2025), legal RAG tools still hallucinate in >17% of answers: hence the deterministic quote check.
+- Dhuliawala et al. (ACL Findings 2024), *Chain-of-Verification*: the optional verify step.
+- Chen et al. (2023), *FrugalGPT*; Ong et al. (2024), *RouteLLM*: cheap-first cascades and routing.
+- Zheng et al. (NeurIPS 2023), *LLM-as-a-judge*: self-preference bias, so the judge never grades its own family.
+- Es et al. (2024), *Ragas*; Gao et al. (2023), *ALCE*: context recall and citation metrics.
+
 
 ## Tests
 

@@ -143,10 +143,10 @@ def pareto(rows: list[dict], min_quality: float, selected: tuple | None) -> None
         combo = (r["model_analyze"], r["model_draft"], r["model_verify"])
         if selected and combo == tuple(selected) and r["eval_set"] == "full":
             ax.scatter([c], [q], s=90, facecolor="none", edgecolor=ORANGE, linewidth=1.6, zorder=5)
-            ax.annotate("selected\n" + label(r), (c, q), xytext=(8, -14), textcoords="offset points", fontsize=6.3, color=INK)
+            ax.annotate("selected: " + label(r), (c, q), xytext=(9, -3), textcoords="offset points", fontsize=6.3, color=INK)
         elif r["phase"] == "baseline":
-            ax.annotate("baseline\n" + label(r), (c, q), xytext=(-6, 8), textcoords="offset points", fontsize=6.3,
-                        color=INK, ha="right")
+            ax.annotate("baseline (most expensive\nmodel in every step)\n" + r["model_draft"] + " x3", (c, q),
+                        xytext=(-4, -10), textcoords="offset points", fontsize=6.3, color=INK, ha="right", va="top")
     ax.set_xscale("log")
     ax.set_xlabel("measured cost per answer (USD, log scale)")
     ax.set_ylabel("quality (answered scenarios)")
