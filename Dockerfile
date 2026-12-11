@@ -13,6 +13,8 @@ COPY eval ./eval
 
 # The page index is committed, but rebuild it if the documents changed.
 RUN python -m planner ingest
+# Bake the small ONNX embedding model into the image so query embedding works offline.
+RUN python -c "from planner.embeddings import _model; _model()"
 
 RUN useradd --create-home app && chown -R app /app
 USER app

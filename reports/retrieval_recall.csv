@@ -1,0 +1,6 @@
+method,chunks_14,chunks_20,chunks_24,chunks_28,note
+bm25,0.51,0.60,,0.63,"BM25 + synonyms + RRF over scenario sentences (k/q=8,12,16)"
+hybrid_bm25_dense,0.62,0.72,0.75,0.79,"+ bge-small-en-v1.5 (local ONNX), RRF k=60; selected: 24 chunks"
+hybrid_rerank_minilm,0.62,0.67,0.75,0.78,"+ ms-marco-MiniLM-L-6-v2 cross-encoder over 48 candidates; ~6 s CPU/request; not adopted"
+hybrid_rerank_jina_tiny,0.54,0.69,0.72,0.77,"+ jina-reranker-v1-tiny-en; not adopted"
+metric: share of the 81 eval key points whose annotated source page is among the retrieved chunks (scenario-only queries, no LLM)

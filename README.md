@@ -22,7 +22,7 @@ conflict.
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env              # put GEMINI_API_KEY / GROQ_API_KEY / ... in it (never commit it)
+cp .env.example .env              # put GEMINI_API_KEY / GROQ_API_KEY / NVIDIA_API_KEY in it (never commit it)
 python -m planner serve           # http://localhost:8000
 ```
 
@@ -106,12 +106,17 @@ Environment (see [`.env.example`](.env.example)):
    [`config/documents.yaml`](config/documents.yaml) records each document's issuer, date and **status**: who
    supersedes or amends whom (e.g. NSE circular 11 replaces 10; the 2026 RA amendment 14 replaces 13 for call
    recordings; corrigendum 08 amends 05/06; FAQ 09 is guidance only). This is curated once, from the documents'
-   own text, because "what is in force" cannot be guessed reliably from similarity scores.
+   own text, because "what is in force" cannot be guessed reliably from similarity scores. Ingest also embeds
+   every chunk with `BAAI/bge-small-en-v1.5` (fastembed, local ONNX on CPU, no API key) into `data/index/`.
 2. **Analyze** (LLM, optional): turns the scenario into 3–6 regulatory search queries.
-3. **Retrieve**: BM25 with domain synonyms over all queries, fused by reciprocal rank. Superseded text is
+3. **Retrieve** (hybrid): BM25 with domain synonyms *and* dense embeddings, over all queries, fused by reciprocal
+   rank (RRF, k=60; Cormack et al. 2009). The excerpts are then ordered so the strongest documents sit at the start
+   and end of the context, not the middle (Liu et al., *Lost in the Middle*, TACL 2024). Superseded text is
    down-weighted and, whenever it is retrieved, the matching passage of the replacing document is added, so the
    drafter sees both and the status labels in its context.
-4. **Draft** (LLM): returns JSON. It may cite only the numbered excerpts it was given.
+4. **Draft** (LLM): returns JSON. It may cite only the numbered excerpts it was given. If the quote check (step 5)
+   drops more than a third of its citations, the request is redrafted once by the next model in the chain and the
+   answer with more verified claims is kept (a FrugalGPT-style cascade, Chen et al. 2023).
 5. **Quote check** (deterministic): every quote is fuzzy-matched against the cited page; a quote found on another
    page is repaired, a quote found nowhere is dropped, and a claim left without any citation is removed. The
    quote in the answer is replaced by the exact source text.
@@ -167,7 +172,7 @@ documents that must be cited, and documents that must not be relied on as curren
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 26 tests, offline (fake LLM transport), ~7 s
+pytest -q tests                     # 28 tests, offline (fake LLM transport), ~7 s
 pytest -q client/tests              # client package: 10 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
