@@ -1,0 +1,40 @@
+2026-12-11 15:16:06,790 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-11 15:16:08,042 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+{
+  "selection": {
+    "analyze": [
+      "skip"
+    ],
+    "draft": [
+      "nim-glm-5.3-flash",
+      "nim-kimi-k3.1-pro",
+      "nim-minimax-m3.1-flash",
+      "flash-3-preview",
+      "flash-2.5",
+      "flash-lite-3.5",
+      "nim-nemotron-3.5-lightning",
+      "flash-3.6",
+      "flash-3.5"
+    ],
+    "verify": [
+      "nim-kimi-k3.1-pro"
+    ]
+  },
+  "model_analyze": "skip",
+  "model_draft": "nim-glm-5.3-flash",
+  "model_verify": "nim-kimi-k3.1-pro",
+  "n_scenarios": 1,
+  "quality": 0.8,
+  "quality_answered": 0.8,
+  "context_recall": 0.8333,
+  "availability": 1.0,
+  "accuracy": 0.6667,
+  "citation_recall": 1.0,
+  "hallucination_rate": 0.0,
+  "draft_citations_dropped_rate": 0.0,
+  "cost_per_answer_usd": 0.005621,
+  "p50_latency_ms": 220378,
+  "p95_latency_ms": 220378,
+  "errors": 0,
+  "spent_usd": 0.0041
+}

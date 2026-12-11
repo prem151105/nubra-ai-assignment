@@ -1,53 +1,68 @@
 # Written by `python -m planner optimize`. Edit by hand only to pin a model.
 steps:
   analyze:
-    model: flash-3-preview
-    fallbacks:
-    - flash-2.5
-    - flash-lite-3.5
+    model: skip
   draft:
-    model: flash-3-preview
+    model: nim-glm-5.3-flash
     fallbacks:
+    - nim-kimi-k3.1-pro
+    - nim-minimax-m3.1-flash
+    - flash-3-preview
     - flash-2.5
     - flash-lite-3.5
+    - nim-nemotron-3.5-lightning
+    - flash-3.6
+    - flash-3.5
   verify:
-    model: flash-3-preview
-    fallbacks:
-    - flash-2.5
-    - flash-lite-3.5
-meets_quality_bar: false
+    model: skip
+meets_quality_bar: true
 min_quality: 0.8
 evaluation:
-  model_analyze: flash-3-preview
-  model_draft: flash-3-preview
-  model_verify: flash-3-preview
+  model_analyze: skip
+  model_draft: nim-glm-5.3-flash
+  model_verify: skip
   n_scenarios: 23
-  quality: 0.0
-  accuracy: 0.0
-  citation_recall: 0.0
-  hallucination_rate: 1.0
+  quality: 0.8812
+  quality_answered: 0.8812
+  context_recall: 0.7949
+  availability: 1.0
+  accuracy: 0.8093
+  citation_recall: 0.9855
+  hallucination_rate: 0.0082
   draft_citations_dropped_rate: 0.0
-  cost_per_answer_usd: 0.0
-  p50_latency_ms: 0
-  p95_latency_ms: 0
-  errors: 23
-baseline_strongest_everywhere:
-  model_analyze: flash-3-preview
-  model_draft: flash-3-preview
-  model_verify: flash-3-preview
+  cost_per_answer_usd: 0.001826
+  p50_latency_ms: 187139
+  p95_latency_ms: 235541
+  errors: 0
+baseline:
+  model_analyze: nim-kimi-k3.1-pro
+  model_draft: nim-kimi-k3.1-pro
+  model_verify: nim-kimi-k3.1-pro
   n_scenarios: 23
-  quality: 0.0
-  accuracy: 0.0
-  citation_recall: 0.0
-  hallucination_rate: 1.0
-  draft_citations_dropped_rate: 0.0
-  cost_per_answer_usd: 0.0
-  p50_latency_ms: 0
-  p95_latency_ms: 0
-  errors: 23
+  quality: 0.8618
+  quality_answered: 0.8618
+  context_recall: 0.8154
+  availability: 1.0
+  accuracy: 0.789
+  citation_recall: 0.942
+  hallucination_rate: 0.0
+  draft_citations_dropped_rate: 0.0025
+  cost_per_answer_usd: 0.044356
+  p50_latency_ms: 155337
+  p95_latency_ms: 211577
+  errors: 0
 search:
-  combinations_evaluated: 21
-  spent_usd: 0.1283
-  budget_usd: 3.0
+  evaluations_run: 13
+  combinations_total: 700
+  survived_pruning: 300
+  spent_usd: 0.0949
+  budget_usd: 5.0
   stopped_reason: null
-  judge: flash-3-preview
+  judge: nim-nemotron-3.5-super
+  unavailable_models:
+    flash-3.6: 'rate_limited: step health: every model in the chain is rate limited
+      (quota): quota exhausted (retry after 80764s): [{ "error": { "code": 429, "message":
+      "You exceeded your cu'
+    flash-3.5: 'rate_limited: step health: every model in the chain is rate limited
+      (quota): quota exhausted (retry after 80764s): [{ "error": { "code": 429, "message":
+      "You exceeded your cu'

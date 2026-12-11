@@ -1,8 +1,26 @@
-phase,eval_set,model_analyze,model_draft,model_verify,n_scenarios,quality,quality_answered,availability,accuracy,citation_recall,hallucination_rate,draft_citations_dropped_rate,cost_per_answer_usd,est_cost_per_answer_usd,p50_latency_ms,p95_latency_ms,errors,meets_bar,note,run_spend_usd,total_spend_usd,wall_s
-health,-,,flash-lite-3.5,,,,,,,,,,,,,,0,,ok,,0.000105,
-health,-,,flash-2.5,,,,,,,,,,,,,,0,,ok,,0.000105,
-health,-,,flash-3-preview,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57374s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000105,
-health,-,,flash-3.6,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57374s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000105,
-health,-,,flash-3.5,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 57374s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000105,
-health,-,,gpt-oss-20b,,,,,,,,,,,,,,0,,ok,,0.000105,
-health,-,,gpt-oss-120b,,,,,,,,,,,,,,0,,ok,,0.000105,
+phase,eval_set,model_analyze,model_draft,model_verify,n_scenarios,quality,quality_answered,availability,accuracy,context_recall,citation_recall,hallucination_rate,draft_citations_dropped_rate,cost_per_answer_usd,est_cost_per_answer_usd,p50_latency_ms,p95_latency_ms,errors,meets_bar,note,run_spend_usd,total_spend_usd,wall_s
+health,-,,flash-lite-3.5,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,flash-2.5,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,flash-3-preview,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,flash-3.6,,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 80764s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000327,
+health,-,,flash-3.5,,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 80764s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000327,
+health,-,,gpt-oss-20b,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,gpt-oss-120b,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,nim-glm-5.3-flash,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,nim-minimax-m3.1-flash,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,nim-nemotron-3.5-super,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,nim-nemotron-3.5-lightning,,,,,,,,,,,,,,,0,,ok,,0.000327,
+health,-,,nim-kimi-k3.1-pro,,,,,,,,,,,,,,,0,,ok,,0.000327,
+baseline,full,nim-kimi-k3.1-pro,nim-kimi-k3.1-pro,nim-kimi-k3.1-pro,23,0.8618,0.8618,1.0,0.789,0.8154,0.942,0.0,0.0025,0.044356,0.04435,155337,211577,0,True,,0.057183,0.057511,194.9
+screen,subset,skip,nim-nemotron-3.5-lightning,skip,6,0.5675,0.5675,1.0,0.4155,0.5147,0.6389,0.0513,0.0375,0.000488,0.000488,28557,48740,0,False,,0.002226,0.059736,17.1
+screen,subset,skip,nim-glm-5.3-flash,skip,6,0.8487,0.8487,1.0,0.7663,0.5147,0.9444,0.0,0.0,0.001761,0.00176,79598,200043,0,True,,0.002341,0.062077,3.0
+screen,subset,skip,nim-minimax-m3.1-flash,skip,6,0.8403,0.8403,1.0,0.7802,0.5147,0.8611,0.0,0.0,0.003672,0.003672,57439,63366,0,True,,0.003293,0.06537,3.7
+screen,subset,skip,flash-2.5,skip,6,0.6987,0.6987,1.0,0.6274,0.5147,0.6944,0.0417,0.0,0.004795,0.004793,2797,3810,0,False,,0.00108,0.06645,2.1
+screen,subset,skip,flash-lite-3.5,skip,6,0.6209,0.6209,1.0,0.4885,0.5147,0.6944,0.0455,0.0,0.004786,0.004786,2948,4466,0,False,,0.001076,0.067526,2.3
+screen,subset,skip,flash-3-preview,skip,6,0.7281,0.7281,1.0,0.669,0.5147,0.7778,0.1163,0.0,0.009069,0.009069,9249,45550,0,False,,0.010995,0.078521,58.7
+screen,subset,skip,nim-kimi-k3.1-pro,skip,6,0.8598,0.8598,1.0,0.7663,0.5147,1.0,0.0,0.0,0.034886,0.037705,115270,172696,0,True,,0.003112,0.081633,2.8
+uplift,subset,nim-nemotron-3.5-lightning,nim-kimi-k3.1-pro,skip,6,0.7792,0.7792,1.0,0.669,0.6373,0.8889,0.0,0.0,0.033342,0.03697,100525,164695,0,False,,0.002982,0.084615,5.0
+uplift,subset,skip,nim-kimi-k3.1-pro,nim-nemotron-3.5-lightning,6,0.8598,0.8598,1.0,0.7663,0.5147,1.0,0.0,0.0,0.035004,0.036764,119679,180013,0,True,,0.0,0.084615,0.9
+uplift,subset,nim-nemotron-3.5-lightning,nim-glm-5.3-flash,skip,6,0.7737,0.7737,1.0,0.669,0.6373,0.8611,0.0,0.0,0.001897,0.001837,211768,223550,0,False,,0.002417,0.087032,3.9
+uplift,subset,skip,nim-glm-5.3-flash,nim-nemotron-3.5-lightning,6,0.8487,0.8487,1.0,0.7663,0.5147,0.9444,0.0,0.0,0.001848,0.001903,82835,203037,0,True,,0.00076,0.087792,6.4
+confirm,full,skip,nim-glm-5.3-flash,skip,23,0.8812,0.8812,1.0,0.8093,0.7949,0.9855,0.0082,0.0,0.001826,0.001815,187139,235541,0,True,,0.007078,0.09487,8.6

@@ -1,0 +1,192 @@
+[
+  {
+    "id": "s03",
+    "answer": {
+      "plan": [
+        {
+          "step": "Apply to NSE for empanelment as an Algo Provider: submit the Empanelment Undertaking (Annexure 6), the Empanelment application (Annexure 8), and meet the criteria including 2 years of Securities Market experience for the Proprietor/Directors (Any 1)/Partners (Any 1) and minimum networth of Rs. 1 Crore (Annexure 13).",
+          "why": "Any Algo Provider providing algo orders through API must be empanelled with the Exchange; the 2026 Trading Software Circular consolidates the empanelment procedure and criteria.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 64,
+              "quote": "Algo provider desirous of being empaneled with the Exchange shall be evaluated on the basis of various parameters inter alia including background, infrastructure, systems etc"
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 64,
+              "quote": "Submission of Empanelment Undertaking as per format provided in Annexure 6"
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 64,
+              "quote": "Minimum Networth requirement is Rs. 1 Crore (Annexure 13)"
+            }
+          ]
+        },
+        {
+          "step": "Include financial details in the application: CA/CS certified net worth certificate, details of promoters and their background, number of years in Fintech Business, Fintech Business turnover for last five years with balance sheets, and ISO certification details; also provide a self-declaration on the company's letterhead of any cyber/adverse technical incident for the previous 3 years.",
+          "why": "The Corrigendum amended the financial details section of the empanelment application, and the FAQ clarifies the cyber-incident declaration is a self-declaration by the Algo Provider.",
+          "citations": [
+            {
+              "document": "08_NSE_2025-09-19_Corrigendum.pdf",
+              "page": 3,
+              "quote": "Financial Details of applicant/proprietor (CA/CS certified net worth certificate to be enclosed)"
+            },
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "the Algo Provider shall provide a self -declaration of any cyber / adverse technical incident for the previous 3 years"
+            }
+          ]
+        },
+        {
+          "step": "Upon satisfactory processing, receive a unique Vendor code; NSE will issue a circular announcing the empanelment and update the Algo Provider list on its website.",
+          "why": "Empanelment concludes with vendor code allotment and public announcement.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 64,
+              "quote": "The Algo Provider shall be empanelled with the Exchange subject to Algo Provider meeting the minimum requirements and a unique Vendor code shall be allotted"
+            }
+          ]
+        },
+        {
+          "step": "Timeline: expect empanelment within T + 30 working days from receipt of the complete application, with status (Empanelled/Rejected with reasons) communicated by the Exchange.",
+          "why": "The TAT for Algo Provider empanelment is specified as T+30 working days.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 64,
+              "quote": "The proposed TAT for empanelment of Algo providers with the Exchange is T + 30 working days from receipt of complete application"
+            }
+          ]
+        },
+        {
+          "step": "After empanelment, apply separately for registration of each algo product: obtain User credentials for the Vendor ENIT interface (Annexure 9) and submit product registration requests (User Interface registration and Algo Product registration) through the ENIT online portal.",
+          "why": "Registration of algorithmic trading software is a separate process from empanelment, done via ENIT.",
+          "citations": [
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 5,
+              "quote": "Registration for various algorithmic trading software to be provided by vendor is a separate process. Accordingly, Algo Providers are required to apply separately for registration of the same"
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 65,
+              "quote": "Algo provider is required to apply for User credentials to access the Vendor ENIT interface as per format specified in Annexure 9"
+            }
+          ]
+        },
+        {
+          "step": "For each algo product registration, submit the required documents depending on type: for Whitebox - writeup on the basic RMS implemented and Auditor certificate (Annexure 5); for Blackbox - Registration certificate as a Research Analyst in the name of the empanelled vendor, RMS writeup, Auditor certificate, and undertakings to maintain and reproduce detailed trade reports to the Exchange/regulator and to renew the RA certificate (else the algo is Deemed Surrendered on expiry).",
+          "why": "Document requirements differ by Whitebox vs Blackbox category.",
+          "citations": [
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 7,
+              "quote": "In case of Blackbox algo, following documents to be submitted by empanelled vendor"
+            },
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 7,
+              "quote": "Registration certificate as a Research Analyst in name of the empanelled vendor"
+            }
+          ]
+        },
+        {
+          "step": "Work with the broker (Trading Member): the broker does its own due diligence before onboarding, enters into an independent commercial arrangement (which may include fee sharing, with complete disclosures of all charges to clients), and submits the Algo strategy registration through itself to obtain the unique Algo ID from the Exchange; all algos must be hosted on the broker's servers with order messages originating from the broker's server.",
+          "why": "Brokers are the principal and algo providers act as agents; registration of the strategy runs through a Trading Member and hosting is mandated on broker servers.",
+          "citations": [
+            {
+              "document": "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf",
+              "page": 4,
+              "quote": "Before onboarding an empaneled algo provider on its platform, the broker shall also do the necessary due diligence"
+            },
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 65,
+              "quote": "The empanelled Algo Provider will enter into an independent commercial arrangement with the members which may include sharing of fees and shall execute relevant contracts with them"
+            },
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "all the strategies shall be run on the brokers servers. The order messages shall be originated from brokers server"
+            }
+          ]
+        },
+        {
+          "step": "For algo registration TAT: T+10 working days for algo registration requests submitted to the Exchange; T+7 working days for Execution algos.",
+          "why": "The Exchange specifies differentiated TATs for algo registration.",
+          "citations": [
+            {
+              "document": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf",
+              "page": 4,
+              "quote": "TAT is defined as T+10 working days for Algo registration requests being submitted to Exchange"
+            }
+          ]
+        }
+      ],
+      "not_allowed": [
+        {
+          "what": "Providing black box algos without being registered as a Research Analyst.",
+          "alternative": "Register as a Research Analyst in the name of the empanelled vendor and maintain a detailed research report for each black box algo, confirming to the Exchange that the report is maintained.",
+          "citations": [
+            {
+              "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+              "page": 2,
+              "quote": "the Algo Provider shall Register as a Research Analyst and maintain a detailed research report for each such algo and confirm to the exchanges that such report has been maintained"
+            }
+          ]
+        },
+        {
+          "what": "Modifying a registered blackbox algo.",
+          "alternative": "No modification is allowed; the Trading Member must apply for fresh registration in case of any change in the logic governing the algo.",
+          "citations": [
+            {
+              "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf",
+              "page": 16,
+              "quote": "No modification shall be allowed for registered Blackbox algos. Trading member shall be required to apply for fresh registration in case of any change in logic governing the algo's"
+            }
+          ]
+        }
+      ],
+      "open_questions": [
+        {
+          "question": "What are the exact empanelment fees/charges for an Algo Provider (as distinct from ASPs, for whom Rs. 10 lakhs one-time and Rs. 2.50 lakhs annual are specified)?",
+          "why_unclear": "The excerpts specify charges only for ASPs (Section 13); no fee schedule for Algo Provider empanelment is quoted."
+        },
+        {
+          "question": "What are the complete empanelment criteria in Annexure 7 / Annexure 2 of the relevant circulars (beyond networth, experience, and cyber-incident declaration)?",
+          "why_unclear": "The excerpts reference the annexures but do not reproduce their full contents."
+        },
+        {
+          "question": "Whether the September 19, 2025 Corrigendum (NSE/INVG/70309) changed any empanelment criteria beyond the financial-details and auditor-certificate amendments quoted.",
+          "why_unclear": "Only parts of the Corrigendum are excerpted; the FAQ points to it as the source of empanelment criteria but the full text is not provided."
+        },
+        {
+          "question": "Is this required/permitted: Hosting black box algos of multiple third-party Research Analysts.?",
+          "why_unclear": "The draft claimed it, but the cited text does not establish it (Passage requires RAs to become Algo Providers, not prohibition on hosting multiple third-party RAs.)."
+        }
+      ],
+      "documents_relied_on": [
+        {
+          "document": "11_NSE_2026-04-30_Trading-Software-Circular.pdf (Section 15)",
+          "instead_of": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf (Para 6)",
+          "reason": "The 2026 circular is the latest in-force consolidation of the empanelment procedure (Annexure 6/8, networth Rs. 1 Crore) and restates the same TAT; it supersedes the earlier July 22, 2025 modalities on this point."
+        },
+        {
+          "document": "08_NSE_2025-09-19_Corrigendum.pdf",
+          "instead_of": "05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf (Annexure 3 financial details; Annexure 4 auditor certificate)",
+          "reason": "The Corrigendum amends the financial details to be furnished and deletes a declaration from the auditor's certificate."
+        },
+        {
+          "document": "09_NSE_2025-11-03_Retail-Algo-FAQ.pdf",
+          "instead_of": "none",
+          "reason": "Used only as guidance (black box/RA and hosting points); where it could conflict with circulars, the circulars (SEBI Feb 4, 2025 and NSE July 22, 2025) prevail."
+        }
+      ]
+    },
+    "fallbacks": []
+  }
+]

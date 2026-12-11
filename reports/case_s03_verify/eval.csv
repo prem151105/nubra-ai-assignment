@@ -1,0 +1,2 @@
+id,ok,error,quality,accuracy,citation_recall,hallucination_rate,claims,cost_usd,latency_ms,judged_by,missed_key_points,unsupported_claims
+s03,True,,0.8,0.6667,1.0,0.0,10,0.005621,220378,nim-nemotron-3.5-super,"ISO 27001:2022 is required, but empanelment can be provisional with ISO certification completed within 3 months (corrigendum). | Half-yearly VAPT reports with closure report from a CERT-In empanelled auditor, and a self-declaration of cyber incidents in the last 3 years.",
