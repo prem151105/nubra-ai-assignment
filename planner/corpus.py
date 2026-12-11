@@ -154,6 +154,7 @@ class Corpus:
 
     def __init__(self, index_file: Path | None = None):
         index_file = index_file or index_path()
+        self.index_file = index_file
         if not index_file.exists():
             build_index(out=index_file)
         self.meta = load_doc_meta()

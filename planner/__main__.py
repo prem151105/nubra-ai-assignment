@@ -32,9 +32,17 @@ def _judge_chain(models, judge: str | None) -> list[str]:
 
 
 def cmd_ingest(args) -> None:
-    from .corpus import build_index
+    from .config import index_path
+    from .corpus import Corpus, build_index
 
-    print(json.dumps(build_index(), indent=2))
+    info = build_index()
+    try:
+        from .embeddings import build_vectors
+
+        info["embeddings"] = str(build_vectors(Corpus().chunks, index_path()))
+    except ImportError:
+        info["embeddings"] = "skipped (pip install fastembed for hybrid retrieval)"
+    print(json.dumps(info, indent=2))
 
 
 def cmd_serve(args) -> None:

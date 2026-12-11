@@ -1,14 +1,15 @@
-"""Lexical retrieval over page chunks.
+"""Hybrid retrieval over page chunks: BM25 + a local embedding model.
 
-Why BM25 and not embeddings: the corpus is small (~1.3k chunks), the
-vocabulary is precise regulatory jargon ("static IP", "black box", "OPS",
-"empanelment"), and the assignment requires that any chat model can be plugged
-in - an embedding endpoint is not guaranteed to exist. BM25 is free,
-deterministic and instant. Recall is helped by:
+BM25 handles the precise regulatory jargon ("static IP", "black box", "OPS",
+"empanelment"); a small local embedding model (see embeddings.py) handles
+paraphrase. No embedding *API* is used, so any chat model can still be plugged
+in. Measured on the eval set (share of key-point source pages retrieved,
+scenario-only queries): BM25 51% at 14 chunks; hybrid 62% at 14, 72% at 20,
+79% at 28. Recall is further helped by:
 
 1. a small domain synonym table (black box <-> blackbox, 2FA <-> two factor ...);
-2. several search queries per scenario, written by the ``analyze`` LLM step;
-3. reciprocal-rank fusion across queries;
+2. several search queries per scenario (scenario sentences + ``analyze`` LLM step);
+3. reciprocal-rank fusion across queries and both retrievers;
 4. status weighting so in-force text outranks superseded text.
 """
 from __future__ import annotations
@@ -17,10 +18,14 @@ import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from rank_bm25 import BM25Okapi
 
 from .corpus import Chunk, Corpus
+
+if TYPE_CHECKING:
+    from .embeddings import DenseIndex
 
 STOP = set(
     """a an the of to in for on and or is are be by with as at from that this it its into any such shall may
@@ -76,8 +81,14 @@ class Hit:
 
 
 class Retriever:
-    def __init__(self, corpus: Corpus, superseded_weight: float = 0.35, guidance_weight: float = 0.8):
+    def __init__(self, corpus: Corpus, superseded_weight: float = 0.35, guidance_weight: float = 0.8,
+                 dense: "DenseIndex | None | bool" = True):
         self.corpus = corpus
+        if dense is True:
+            from .embeddings import DenseIndex
+
+            dense = DenseIndex.load(corpus.chunks, corpus.index_file)
+        self.dense = dense or None
         self.superseded_weight = superseded_weight
         self.guidance_weight = guidance_weight
         # Prefix every chunk with its document title so "SEBI master circular research analyst" style
@@ -114,6 +125,11 @@ class Retriever:
                 fused[h.chunk.id] += 1.0 / (60 + rank)
                 if h.chunk.id not in best or h.score > best[h.chunk.id].score:
                     best[h.chunk.id] = h
+            if self.dense is not None:
+                for rank, (pos, sim) in enumerate(self.dense.search(q, k_per_query)):
+                    c = self.corpus.chunks[pos]
+                    fused[c.id] += self._weight(c) / (60 + rank)
+                    best.setdefault(c.id, Hit(c, sim))
         order = sorted(fused, key=lambda cid: -fused[cid])[:max_chunks]
         hits = [Hit(best[cid].chunk, fused[cid]) for cid in order]
 

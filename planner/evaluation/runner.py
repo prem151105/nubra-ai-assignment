@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from ..config import StepSelection
 from ..llm.errors import BudgetExceeded, PlannerError
 from ..runtime import Runtime
-from .scorer import ScoreResult, score_answer
+from .scorer import ScoreResult, context_recall, score_answer
 
 
 def pct(values: list[float], p: float) -> float:
@@ -33,6 +33,8 @@ class ScenarioRun:
     citations_total: int = 0
     answer: dict | None = None
     fallbacks: list[str] = field(default_factory=list)
+    context_recall: float | None = None  # retrieval only: key-point source pages given to the drafter
+    escalated: str = ""
 
 
 @dataclass
@@ -57,6 +59,11 @@ class ComboResult:
         """Mean quality over scenarios that got an answer (provider outages excluded)."""
         ok = [r.score.quality for r in self.runs if r.score]
         return sum(ok) / len(ok) if ok else 0.0
+
+    @property
+    def context_recall(self) -> float:
+        vals = [r.context_recall for r in self.runs if r.context_recall is not None]
+        return sum(vals) / len(vals) if vals else 0.0
 
     @property
     def availability(self) -> float:
@@ -110,6 +117,7 @@ class ComboResult:
             "n_scenarios": self.n,
             "quality": round(self.quality, 4),
             "quality_answered": round(self.quality_answered, 4),
+            "context_recall": round(self.context_recall, 4),
             "availability": round(self.availability, 4),
             "accuracy": round(self.accuracy, 4),
             "citation_recall": round(self.citation_recall, 4),
@@ -150,6 +158,7 @@ async def run_scenario(rt: Runtime, scenario: dict, selection: dict[str, StepSel
         scenario["id"], True, None, res.usage.cost, res.usage.billed, latency, score,
         draft_unverifiable=res.report.citations_dropped, citations_total=res.report.citations_total,
         answer=res.answer, fallbacks=[e for e in res.usage.errors if "failed" in e],
+        context_recall=context_recall(rt.corpus, scenario, res.retrieved), escalated=res.report.escalated,
     )
 
 

@@ -58,7 +58,7 @@ UNAVAILABLE_SHARE = 1 / 3
 
 REPORT_COLUMNS = [
     "phase", "eval_set", "model_analyze", "model_draft", "model_verify", "n_scenarios", "quality",
-    "quality_answered", "availability", "accuracy", "citation_recall", "hallucination_rate",
+    "quality_answered", "availability", "accuracy", "context_recall", "citation_recall", "hallucination_rate",
     "draft_citations_dropped_rate", "cost_per_answer_usd", "est_cost_per_answer_usd", "p50_latency_ms",
     "p95_latency_ms", "errors", "meets_bar", "note", "run_spend_usd", "total_spend_usd", "wall_s",
 ]

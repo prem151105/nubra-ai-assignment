@@ -17,7 +17,7 @@ from typing import Any
 
 from .config import SKIP, ModelConfig, StepSelection, load_pipeline_settings
 from .corpus import Corpus
-from .llm.errors import PlannerError, InvalidRequest
+from .llm.errors import BudgetExceeded, InvalidRequest, PlannerError
 from .llm.limits import RequestBudget, UsageTracker
 from .llm.router import Router
 from .prompts import ANALYZE_SYSTEM, DRAFT_SYSTEM, VERIFY_SYSTEM
@@ -61,6 +61,23 @@ class PipelineResult:
     retrieved: list[str] = field(default_factory=list)
 
 
+def order_for_context(hits: list[Hit]) -> list[Hit]:
+    """Order excerpts for the drafter.
+
+    Excerpts are grouped by document (pages in order inside a group) so related
+    rules read together, and groups are ranked by their best retrieval score.
+    Models use information at the start and end of a long context best and
+    miss the middle ("Lost in the Middle", Liu et al., TACL 2024), so the best
+    group goes first, the second best last, and the weakest in the middle.
+    """
+    groups: dict[str, list[Hit]] = {}
+    for h in hits:
+        groups.setdefault(h.chunk.document, []).append(h)
+    ranked = sorted(groups.values(), key=lambda g: -max(h.score for h in g))
+    front, back = ranked[0::2], ranked[1::2][::-1]
+    return [h for g in front + back for h in sorted(g, key=lambda h: (h.chunk.page, h.chunk.id))]
+
+
 class Pipeline:
     def __init__(self, corpus: Corpus, router: Router, models: dict[str, ModelConfig], selection: dict[str, StepSelection], settings: dict | None = None):
         self.corpus = corpus
@@ -92,8 +109,7 @@ class Pipeline:
 
     def _context(self, hits: list[Hit]) -> tuple[str, dict[str, Any]]:
         blocks, refmap = [], {}
-        # Group by document order for readability; numbering is what the model cites.
-        for i, h in enumerate(sorted(hits, key=lambda h: (h.chunk.document, h.chunk.page)), start=1):
+        for i, h in enumerate(order_for_context(hits), start=1):
             c = h.chunk
             m = self.corpus.meta[c.document]
             status = m.status
@@ -108,8 +124,9 @@ class Pipeline:
             blocks.append(f"[{ref}] document: {c.document} | page: {c.page} | {m.issuer} {m.date} | status: {status}\n{c.text}")
         return "\n\n".join(blocks), refmap
 
-    async def _draft(self, scenario: str, hits: list[Hit], sel: StepSelection, budget, usage) -> tuple[dict, dict]:
-        context, refmap = self._context(hits)
+    async def _draft(self, scenario: str, hits: list[Hit], sel: StepSelection, budget, usage,
+                     context: tuple[str, dict] | None = None) -> tuple[dict, dict]:
+        context, refmap = context or self._context(hits)
         user = f"Scenario:\n{scenario}\n\nSource excerpts:\n\n{context}\n\nReturn the JSON answer."
         comp = await self.router.call(
             step="draft", chain=sel.chain, system=DRAFT_SYSTEM, user=user,
@@ -174,6 +191,35 @@ class Pipeline:
                 )
         return out
 
+    async def _maybe_escalate(self, scenario, hits, ctx, sel: StepSelection, budget, usage, draft, answer, report):
+        """Cascade (FrugalGPT-style), using a signal that costs nothing: if the deterministic
+        quote check rejected too many of the draft's citations, or nothing survived, redraft
+        once with the next model in the chain and keep the better of the two answers."""
+        limit = self.settings["draft"].get("escalate_if_dropped_over")
+        if limit is None:
+            return draft, answer
+        used = [c.model for c in usage.calls if c.step == "draft"]
+        chain = sel.chain
+        rest = chain[chain.index(used[-1]) + 1:] if used and used[-1] in chain else []
+        total = report.citations_total
+        dropped_rate = report.citations_dropped / total if total else 1.0
+        n_claims = len(answer["plan"]) + len(answer["not_allowed"])
+        if not rest or (n_claims > 0 and dropped_rate <= limit):
+            return draft, answer
+        report.escalated = f"{used[-1] if used else '?'} -> {rest[0]} (dropped {dropped_rate:.0%}, {n_claims} claims left)"
+        try:
+            draft2, refmap = await self._draft(scenario, hits, StepSelection(rest[0], rest[1:]), budget, usage, ctx)
+        except BudgetExceeded:
+            return draft, answer  # no money left for a second draft: keep the first, it passed the quote check
+        report2 = VerificationReport()
+        answer2 = await asyncio.to_thread(self._check_citations, draft2, refmap, report2)
+        if len(answer2["plan"]) + len(answer2["not_allowed"]) >= n_claims:
+            report.citations_total += report2.citations_total
+            report.citations_dropped += report2.citations_dropped
+            report.citations_ok, report.citations_repaired = report2.citations_ok, report2.citations_repaired
+            return draft2, answer2
+        return draft, answer
+
     async def _verify(self, answer: dict, sel: StepSelection, budget, usage, report: VerificationReport) -> dict:
         claims = []
         for kind in ("plan", "not_allowed"):
@@ -230,8 +276,10 @@ class Pipeline:
             queries = await self._analyze(scenario, sel["analyze"], budget, usage)
             r = self.settings["retrieval"]
             hits = await asyncio.to_thread(self.retriever.multi_search, queries, r["top_k_per_query"], r["max_chunks"])
-            draft, refmap = await self._draft(scenario, hits, sel["draft"], budget, usage)
+            ctx = self._context(hits)
+            draft, refmap = await self._draft(scenario, hits, sel["draft"], budget, usage, ctx)
             answer = await asyncio.to_thread(self._check_citations, draft, refmap, report)
+            draft, answer = await self._maybe_escalate(scenario, hits, ctx, sel["draft"], budget, usage, draft, answer, report)
             if sel["verify"].model != SKIP:
                 answer = await self._verify(answer, sel["verify"], budget, usage, report)
         except PlannerError as e:

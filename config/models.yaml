@@ -75,6 +75,64 @@ models:
     extra_body: {reasoning_effort: low}
     roles: [analyze, verify, judge]   # free-tier TPM (8k) cannot hold a draft request (~6k in + 3k out)
 
+  # NVIDIA NIM (integrate.api.nvidia.com): free credits for development. Prices are the public
+  # per-token list prices of the same models on OpenRouter (Dec 2026), so the optimizer compares
+  # what a paid deployment would cost, not the free-credit price of $0.
+  - id: nim-glm-5.3-flash
+    api: openai
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    model: z-ai/glm-5.3-flash
+    price_per_million_tokens: {input: 0.105, output: 0.34}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    timeout_s: 240
+    max_output_tokens: 8192
+    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+
+  - id: nim-minimax-m3.1-flash
+    api: openai
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    model: minimaxai/minimax-m3.1-flash
+    price_per_million_tokens: {input: 0.15, output: 0.60}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    timeout_s: 120
+    max_output_tokens: 8192
+    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+
+  - id: nim-nemotron-3.5-super
+    api: openai
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    model: nvidia/nemotron-3.5-super-vl-120b-a12b
+    price_per_million_tokens: {input: 0.15, output: 0.47}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    timeout_s: 120
+    max_output_tokens: 8192
+    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+
+  - id: nim-nemotron-3.5-lightning
+    api: openai
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    model: nvidia/nemotron-3.5-lightning-30b-a3b
+    price_per_million_tokens: {input: 0.025, output: 0.10}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    timeout_s: 120
+    max_output_tokens: 8192
+    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+
+  - id: nim-kimi-k3.1-pro
+    api: openai
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    model: moonshotai/kimi-k3.1-pro
+    price_per_million_tokens: {input: 0.253, output: 8.10}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    timeout_s: 240
+    max_output_tokens: 8192
+    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+
 # Examples of other providers (uncomment and set the key variable):
 #  - id: claude-haiku
 #    api: anthropic

@@ -18,6 +18,11 @@ hallucination_rate
       * the judge says the quoted text does not support the claim, or
       * every citation points to a document listed as superseded for this scenario.
 
+context_recall (retrieval only, reported separately - not part of quality)
+    Share of key points whose source page (as annotated in the eval set) was
+    among the excerpts given to the drafter. Same idea as Ragas "context
+    recall": it separates "retrieval never found it" from "the model ignored it".
+
 quality = 0.6 * accuracy + 0.2 * citation_recall + 0.2 * (1 - hallucination_rate)
     This is the number the optimizer compares with --min-quality.
 """
@@ -170,3 +175,27 @@ async def score_answer(corpus: Corpus, scenario: dict, answer: dict, *, router: 
 def load_scenarios(path) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip() and not re.match(r"^\s*//", line)]
+
+
+_SRC = re.compile(r"\s*(\d\d)\s*p(\d+)(?:-(\d+))?")
+
+
+def key_point_sources(source: str) -> list[tuple[str, int, int]]:
+    """'03 p2; 05 p12-14 (10.11)' -> [('03', 2, 2), ('05', 12, 14)]"""
+    out = []
+    for part in (source or "").split(";"):
+        m = _SRC.match(part)
+        if m:
+            out.append((m.group(1), int(m.group(2)), int(m.group(3) or m.group(2))))
+    return out
+
+
+def context_recall(corpus: Corpus, scenario: dict, retrieved_ids: list[str]) -> float | None:
+    pages = {(corpus.by_id[i].document[:2], corpus.by_id[i].page) for i in retrieved_ids if i in corpus.by_id}
+    hits = tot = 0
+    for kp in scenario.get("key_points", []):
+        srcs = key_point_sources(kp.get("source", ""))
+        if srcs:
+            tot += 1
+            hits += any((d, p) in pages for d, a, b in srcs for p in range(a, b + 1))
+    return hits / tot if tot else None

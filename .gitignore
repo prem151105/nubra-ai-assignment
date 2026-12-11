@@ -11,3 +11,4 @@ reports/smoke*/
 
 # local runs
 reports/optimize_run*.log
+E.npy

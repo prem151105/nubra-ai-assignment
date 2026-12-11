@@ -106,3 +106,4 @@ class VerificationReport:
     citations_dropped: int = 0
     claims_removed: list[str] = field(default_factory=list)
     llm_unsupported: list[str] = field(default_factory=list)
+    escalated: str = ""  # set when the draft was redone by the next model (cascade)

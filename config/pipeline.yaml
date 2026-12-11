@@ -1,14 +1,18 @@
 # Pipeline knobs. None of these choose models - that is config/selected.yaml.
 retrieval:
-  top_k_per_query: 8        # BM25 hits kept per search query
-  max_chunks: 14            # chunks sent to the drafter after fusion
+  top_k_per_query: 12       # hits kept per query, per retriever (BM25 and dense)
+  max_chunks: 24            # chunks sent to the drafter after fusion
   superseded_weight: 0.35   # score multiplier for superseded documents (kept for history, ranked low)
   guidance_weight: 0.8      # score multiplier for non-binding FAQ text
 analyze:
   max_tokens: 600
   max_queries: 6
 draft:
-  max_tokens: 3000
+  max_tokens: 6000        # full plans with quotes run 3-5k tokens
+  # Cascade: redraft once with the next model in the chain if the quote check rejects more than
+  # this share of citations (or nothing survives). null disables. Off while the optimizer measures
+  # single models (it uses chains without fallbacks).
+  escalate_if_dropped_over: 0.34
 verify:
   max_tokens: 1500
 # A citation's quote must match the cited page at least this well (0..1, token-level).
