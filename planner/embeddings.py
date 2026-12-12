@@ -13,6 +13,7 @@ vector file is missing, retrieval falls back to BM25 only (logged once).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -40,6 +41,10 @@ def _model():
     return TextEmbedding(MODEL_NAME, cache_dir=str(CACHE_DIR))
 
 
+def _fingerprint(chunks) -> str:
+    return hashlib.sha256("\x00".join(c.id + "\x01" + c.text for c in chunks).encode("utf-8")).hexdigest()
+
+
 def vectors_path(index_file: Path) -> Path:
     return index_file.with_name("embeddings.npy")
 
@@ -51,14 +56,14 @@ def build_vectors(chunks, index_file: Path) -> Path:
     ids = [c.id for c in chunks]
     if out.exists() and ids_file.exists():
         meta = json.loads(ids_file.read_text(encoding="utf-8"))
-        if meta.get("ids") == ids and meta.get("model") == MODEL_NAME:
+        if meta.get("sha256") == _fingerprint(chunks) and meta.get("model") == MODEL_NAME:
             log.info("embeddings up to date (%d chunks)", len(ids))
             return out
     log.info("embedding %d chunks with %s (one-off, a few minutes on CPU)", len(ids), MODEL_NAME)
     E = np.array(list(_model().embed([chunk_text(c) for c in chunks], batch_size=32)), dtype=np.float32)
     E /= np.linalg.norm(E, axis=1, keepdims=True)
     np.save(out, E)
-    ids_file.write_text(json.dumps({"model": MODEL_NAME, "ids": ids}), encoding="utf-8")
+    ids_file.write_text(json.dumps({"model": MODEL_NAME, "sha256": _fingerprint(chunks), "ids": ids}), encoding="utf-8")
     return out
 
 
@@ -79,7 +84,7 @@ class DenseIndex:
             log.warning("no embeddings at %s; retrieval uses BM25 only (run `python -m planner ingest`)", path)
             return None
         meta = json.loads(ids_file.read_text(encoding="utf-8"))
-        if meta.get("ids") != [c.id for c in chunks]:
+        if meta.get("sha256") != _fingerprint(chunks):
             log.warning("embeddings are stale (chunks changed); retrieval uses BM25 only until re-ingest")
             return None
         try:

@@ -1,0 +1,10 @@
+[
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 2, "bbox": [92.6, 249.1, 554.9, 261.1], "text": "mapped to the API Keys from which they will connect to the broker's trading platform via API."},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 3, "bbox": [92.6, 373.0, 564.0, 385.4], "text": "shall also be tagged as ‘Algo'. However, such orders tagged as algos by the client wouldn't"},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 3, "bbox": [92.2, 422.4, 206.9, 434.4], "text": "Section 'H' for details)."},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 4, "bbox": [73.9, 190.6, 563.5, 204.5], "text": "3. If a client desires to make any changes to the algorithm it is the client's responsibility to inform"},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 4, "bbox": [73.9, 229.4, 564.0, 244.3], "text": "4. Tech savvy retail investors' shall also include retail investors who get the Algos developed"},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 4, "bbox": [93.1, 648.5, 562.1, 660.5], "text": "provider to integrate the broker's trading systems (via API or other means) with the algo"},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 4, "bbox": [91.7, 664.3, 564.5, 677.8], "text": "provider's technology platform. Clients will have the option to access the broker's trading"},
+{"document": "03_NSE_2025-05-05_Implementation-Standards.pdf", "page": 6, "bbox": [92.6, 517.4, 222.2, 529.9], "text": "on brokers' cloud servers."}
+]

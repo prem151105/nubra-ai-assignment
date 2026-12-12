@@ -10,7 +10,9 @@ scenario-only queries): BM25 51% at 14 chunks; hybrid 62% at 14, 72% at 20,
 1. a small domain synonym table (black box <-> blackbox, 2FA <-> two factor ...);
 2. several search queries per scenario (scenario sentences + ``analyze`` LLM step);
 3. reciprocal-rank fusion across queries and both retrievers;
-4. status weighting so in-force text outranks superseded text.
+4. status weighting so in-force text outranks superseded text;
+5. amendment links: when a page that was amended is retrieved, the page that amends it
+   comes along (``amended_pages`` in config/documents.yaml).
 """
 from __future__ import annotations
 
@@ -33,6 +35,8 @@ STOP = set(
     there these those has have had been being do does did so if only also other others via under over upon
     i ii iii iv v vi vii viii ix x""".split()
 )
+
+MAX_AMENDING = 6  # most extra chunks that amendment links may add to one request
 
 # Each group is treated as one concept: a query mentioning any form expands to all forms.
 SYNONYMS = [
@@ -98,6 +102,8 @@ class Retriever:
 
     def _weight(self, chunk: Chunk) -> float:
         status = self.corpus.meta[chunk.document].status
+        if status == "not_yet_issued":
+            return 0.0
         if status == "superseded":
             return self.superseded_weight
         if status == "guidance":
@@ -110,7 +116,8 @@ class Retriever:
             return []
         scores = self.bm25.get_scores(toks)
         ranked = sorted(
-            ((s * self._weight(c), c) for s, c in zip(scores, self.corpus.chunks) if s > 0),
+            ((s * self._weight(c), c) for s, c in zip(scores, self.corpus.chunks)
+             if s > 0 and self._weight(c) > 0),
             key=lambda x: -x[0],
         )
         return [Hit(c, float(s)) for s, c in ranked[:k]]
@@ -128,6 +135,8 @@ class Retriever:
             if self.dense is not None:
                 for rank, (pos, sim) in enumerate(self.dense.search(q, k_per_query)):
                     c = self.corpus.chunks[pos]
+                    if self._weight(c) <= 0:
+                        continue
                     fused[c.id] += self._weight(c) / (60 + rank)
                     best.setdefault(c.id, Hit(c, sim))
         order = sorted(fused, key=lambda cid: -fused[cid])[:max_chunks]
@@ -142,6 +151,18 @@ class Retriever:
                 if repl and repl.id not in seen:
                     hits.append(Hit(repl, h.score * 0.99))
                     seen.add(repl.id)
+
+        # If an amended page is in, bring the page that amends it. The links are page-level and
+        # hand-checked, so this cannot miss the way a similarity search can.
+        added = 0
+        for h in list(hits):
+            meta = self.corpus.meta[h.chunk.document]
+            for target in (meta.amended_pages or {}).get(h.chunk.page, []):
+                for c in self.corpus.chunks:
+                    if (c.document, c.page) == (target["document"], target["page"]) and c.id not in seen and added < MAX_AMENDING:
+                        hits.append(Hit(c, h.score * 0.99))
+                        seen.add(c.id)
+                        added += 1
         return hits
 
     def _closest_in_doc(self, text: str, document: str) -> Chunk | None:

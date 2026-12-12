@@ -83,7 +83,7 @@ def test_30_parallel_requests_with_failures_exact_totals():
     rs, usage = asyncio.run(main())
     assert all(r.status_code == 200 for r in rs), [r.text for r in rs if r.status_code != 200][:2]
     total = sum(r.json()["usage"]["cost_usd"] for r in rs)
-    assert usage["spent_usd"] == pytest.approx(total, abs=1e-5)
+    assert usage["spent_usd"] == pytest.approx(total, abs=30 * 0.5e-6 + 1e-9)  # each cost is rounded to 6 decimals
     assert usage["input_tokens"] == sum(r.json()["usage"]["input_tokens"] for r in rs)
     assert usage["reserved_usd"] == pytest.approx(0)
     assert fake.stats["max_inflight"] > 1  # requests really were concurrent

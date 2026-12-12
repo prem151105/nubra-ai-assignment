@@ -59,6 +59,7 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
         log.exception("unhandled error")
         return _error(500, "internal_error", "internal server error")
 
+    @app.get("/health")
     @app.get("/healthz")
     async def healthz():
         return {"status": "ok"}

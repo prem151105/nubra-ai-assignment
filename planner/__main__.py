@@ -138,7 +138,7 @@ def cmd_eval(args) -> None:
         w.writeheader()
         w.writerows(rows)
     (out / "eval_answers.json").write_text(json.dumps(
-        [{"id": r.id, "answer": r.answer, "fallbacks": r.fallbacks} for r in res.runs], indent=2, ensure_ascii=False), encoding="utf-8")
+        [{"id": r.id, "answer": r.answer, "fallbacks": r.fallbacks, "retrieved": r.retrieved} for r in res.runs], indent=2, ensure_ascii=False), encoding="utf-8")
     summary = {"selection": {k: v.chain for k, v in sel.items()}, **res.summary(), "spent_usd": round(rt.ledger.spent, 4)}
     (out / "eval_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))

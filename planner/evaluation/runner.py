@@ -35,6 +35,7 @@ class ScenarioRun:
     fallbacks: list[str] = field(default_factory=list)
     context_recall: float | None = None  # retrieval only: key-point source pages given to the drafter
     escalated: str = ""
+    retrieved: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -159,6 +160,7 @@ async def run_scenario(rt: Runtime, scenario: dict, selection: dict[str, StepSel
         draft_unverifiable=res.report.citations_dropped, citations_total=res.report.citations_total,
         answer=res.answer, fallbacks=[e for e in res.usage.errors if "failed" in e],
         context_recall=context_recall(rt.corpus, scenario, res.retrieved), escalated=res.report.escalated,
+        retrieved=res.retrieved,
     )
 
 

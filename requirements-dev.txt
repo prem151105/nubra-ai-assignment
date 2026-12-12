@@ -2,3 +2,4 @@
 pytest>=8
 matplotlib>=3.8
 ./client
+rapidocr-onnxruntime==1.2.3   # only for scripts/ocr_scan.py

@@ -119,6 +119,8 @@ class Pipeline:
                 status = f"in force, partly amended by {', '.join(m.amended_by)}"
             elif m.status == "guidance":
                 status = "guidance only (FAQ; circulars prevail on conflict)"
+            elif m.redline:
+                status = "in force per its date, but supplied as a tracked-changes copy: flag reliance on it"
             ref = f"C{i}"
             refmap[ref] = c
             blocks.append(f"[{ref}] document: {c.document} | page: {c.page} | {m.issuer} {m.date} | status: {status}\n{c.text}")
