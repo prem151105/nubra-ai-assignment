@@ -173,14 +173,15 @@ Write-up: [`docs/writeup.pdf`](docs/writeup.pdf). Raw data: [`reports/optimize.c
 [`reports/eval_summary.json`](reports/eval_summary.json), [`reports/eval_answers.json`](reports/eval_answers.json).
 
 **Selected:** draft with `nim-glm-5.3-flash` (NVIDIA NIM), no analyze/verify step; fallbacks in `selected.yaml`.
-Judge: `nim-nemotron-3.5-super`, a judge-only model, so no candidate grades itself.
+Judge: `nim-nemotron-3.5-super`, a judge-only model, so no candidate grades itself (it shares a family with one
+candidate, Nemotron Lightning). Retrieval was tuned on these same 23 scenarios; there is no held-out set yet.
 
 | Full eval, 23 scenarios | Quality | Accuracy | Citation recall | Hallucination | $/answer | p50 latency |
 |---|---|---|---|---|---|---|
 | Baseline: `nim-kimi-k3.1-pro` in every step | 0.862 | 0.789 | 0.942 | 0.0% | $0.04436 | 155 s |
 | **Selected: `nim-glm-5.3-flash` draft only** | **0.881** | **0.809** | **0.986** | 0.8% | **$0.00183** | 187 s |
 
-Cost per answer fell 95.9% (24×) while quality rose; latency is the trade-off. The search spent $0.095 of the $5
+Cost per answer fell 95.9% (24×) at similar quality (+0.02 on 23 scenarios, one run, is within noise); latency is the trade-off. The search spent $0.095 of the $5
 cap (cached responses from two earlier attempts that stopped when the Groq judge hit its daily quota).
 
 ![quality vs cost](docs/figures/pareto.png)
@@ -196,7 +197,7 @@ cap (cached responses from two earlier attempts that stopped when the Groq judge
 
 Rerankers gave no gain for ~6 s of CPU per request, so they are not used.
 
-**Load** ([`reports/`](reports/), `scripts/load_test.py`): 60 concurrent requests against 40-RPM providers went from
+**Load** ([`reports/`](reports/), `scripts/load_test.py`): 60 parallel requests against simulated 40-RPM providers went from
 41/60 OK with 66 provider rate-limit violations (token bucket) to 60/60 OK and 0 violations (sliding-window log);
 per-request costs and the ledger agree to $10^-5.
 
@@ -208,7 +209,7 @@ per-request costs and the ledger agree to $10^-5.
 - Magesh et al. (2025), legal RAG tools still hallucinate in >17% of answers: hence the deterministic quote check.
 - Dhuliawala et al. (ACL Findings 2024), *Chain-of-Verification*: the optional verify step.
 - Chen et al. (2023), *FrugalGPT*; Ong et al. (2024), *RouteLLM*: cheap-first cascades and routing.
-- Zheng et al. (NeurIPS 2023), *LLM-as-a-judge*: self-preference bias, so the judge never grades its own family.
+- Zheng et al. (NeurIPS 2023), *LLM-as-a-judge*: self-preference bias, so the judge is never a candidate.
 - Es et al. (2024), *Ragas*; Gao et al. (2023), *ALCE*: context recall and citation metrics.
 
 
