@@ -137,7 +137,7 @@ would cost more than the system's whole deployment, so the optimizer:
 3. **screens drafters** alone on a small stratified subset (drafting dominates quality and cost);
 4. measures the **uplift** of adding the cheapest analyzer / verifier to the best drafters;
 5. **prunes** combinations whose optimistic quality (screened drafter + uplifts + slack) is below the bar;
-6. **confirms in order of estimated cost** (token profile measured so far × configured prices): subset first,
+6. **confirms in order of estimated cost** (token profile measured so far × configured prices), giving up on a drafter after 4 clear misses: subset first,
    then the full set; the first that clears the bar with no errors is selected.
 
 Money is capped twice: before each evaluation the projected cost (×1.3) must fit in the remaining budget, and the

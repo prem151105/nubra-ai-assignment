@@ -20,8 +20,11 @@ spend. The search:
 5. **Cost-ordered confirmation**: survivors sorted by estimated cost per
    answer (token profile measured so far x configured prices). Each is run on
    the subset; if it clears the bar (minus a tolerance) it is run on the full
-   set. The first that clears the bar on the full set with no errors is the
-   cheapest passing combination, and the search stops.
+   set. A drafter whose combinations clearly miss the bar (by more than the
+   slack) MAX_MISSES times is dropped: helpers cannot rescue it, and a cheap
+   weak drafter would otherwise use up the search. The first combination that
+   clears the bar on the full set with no errors is selected: the cheapest
+   passing one among those not pruned or dropped.
 
 Availability is kept apart from quality: screening uses the mean quality of
 the scenarios that were answered, and a combination with more than a third of
@@ -55,6 +58,7 @@ log = logging.getLogger("planner.optimize")
 # Token profile per step before anything is measured: (input, output incl. reasoning).
 PRIOR_TOKENS = {"analyze": (400, 400), "draft": (6500, 2500), "verify": (1200, 600), "judge": (2500, 800)}
 UNAVAILABLE_SHARE = 1 / 3
+MAX_MISSES = 4  # clear misses before a drafter is given up
 
 REPORT_COLUMNS = [
     "phase", "eval_set", "model_analyze", "model_draft", "model_verify", "n_scenarios", "quality",
@@ -291,10 +295,17 @@ class Optimizer:
         self.search_stats = {"combinations_total": total, "survived_pruning": len(candidates)}
 
         best = None
+        misses: dict[str, int] = {}
         for combo in candidates:
+            if misses.get(combo[1], 0) >= MAX_MISSES:
+                continue
             if self.stopped_reason and self.stopped_reason.startswith("budget"):
                 break
             sub = await self.run_combo(combo, "search", self.subset)
+            if sub is not None and sub.quality_answered + self.slack < self.min_quality:
+                misses[combo[1]] = misses.get(combo[1], 0) + 1
+                if misses[combo[1]] == MAX_MISSES:
+                    log.info("giving up on drafter %s after %d clear misses", combo[1], MAX_MISSES)
             if sub is None or sub.quality_answered + self.tolerance < self.min_quality:
                 continue
             full = await self.run_combo(combo, "confirm", self.scenarios)
