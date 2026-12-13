@@ -1,0 +1,39 @@
+# Runs the service the way a reviewer would: fresh clone, no .env, no API keys.
+name: docker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up
+        run: docker compose up --build -d --wait --wait-timeout 120 planner
+      - name: Health check
+        run: curl -fsS http://localhost:8000/health
+      - name: A bad request gets a typed error
+        run: |
+          code=$(curl -sS -o body.json -w '%{http_code}' http://localhost:8000/v1/plan \
+            -H 'content-type: application/json' -d '{"scenario": "short"}')
+          cat body.json
+          test "$code" = 422
+          grep -q invalid_request body.json
+      - name: Offline demo (fake models with injected failures) returns a cited plan
+        run: |
+          docker compose --profile fake up --build -d --wait --wait-timeout 120
+          curl -fsS --retry 3 http://localhost:8001/v1/plan -H 'content-type: application/json' \
+            -d '{"scenario": "A retail client wants to run their own algo through our broker API at 5 orders per second."}' \
+            -o plan.json
+          python3 -c "
+          import json
+          a = json.load(open('plan.json'))
+          print(json.dumps(a, indent=1)[:1500])
+          assert a['plan'] and all(s['citations'] for s in a['plan'])"
+      - name: Logs
+        if: always()
+        run: docker compose --profile fake logs --tail 60

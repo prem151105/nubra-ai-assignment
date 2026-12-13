@@ -17,6 +17,7 @@ services:
     profiles: ["fake"]
     build: .
     command: ["python", "-m", "planner.testing.fake_llm"]
+    healthcheck: {disable: true}  # the image's check is for the planner's port
     environment:
       FAKE_ERROR_RATE: "0.1"
       FAKE_429_RATE: "0.05"
