@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash  # fails a step when any command in a pipe fails
 jobs:
   compose-up:
     runs-on: ubuntu-latest
@@ -40,7 +43,8 @@ jobs:
           docker compose restart planner
           docker compose up -d --wait --wait-timeout 60 planner
           curl -fsS --retry 3 http://localhost:8000/v1/plan -H 'content-type: application/json' \
-            -d '{"scenario": "A fintech wants to place orders for its users with one shared API key."}' | head -c 600
+            -d '{"scenario": "A fintech wants to place orders for its users with one shared API key."}' -o plan.json
+          python3 -c "import json; a = json.load(open('plan.json')); print(a['usage']); assert a['plan'] and a['usage']['models'][0]['model'].startswith('fake-')"
       - name: Run optimize in the container and serve the result
         run: |
           docker compose run --rm --user root planner python -m planner optimize \
@@ -51,7 +55,8 @@ jobs:
           docker compose restart planner
           docker compose up -d --wait --wait-timeout 60 planner
           curl -fsS --retry 3 http://localhost:8000/v1/plan -H 'content-type: application/json' \
-            -d '{"scenario": "A fintech wants to place orders for its users with one shared API key."}' | head -c 600
+            -d '{"scenario": "A fintech wants to place orders for its users with one shared API key."}' -o plan.json
+          python3 -c "import json; a = json.load(open('plan.json')); print(a['usage']); assert a['plan'] and a['usage']['models'][0]['model'].startswith('fake-')"
       - name: Logs
         if: always()
         run: docker compose --profile fake logs --tail 60
