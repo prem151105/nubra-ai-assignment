@@ -27,6 +27,8 @@ from collections import deque
 from dataclasses import dataclass, field
 
 import httpx
+from fastapi import FastAPI, Request  # module level: postponed annotations are resolved from here
+from fastapi.responses import JSONResponse
 
 
 def _first_words(text: str, n: int = 14) -> str:
@@ -130,8 +132,6 @@ class FakeLLM:
 
 
 def create_app(fake: FakeLLM | None = None):
-    from fastapi import FastAPI, Request
-    from fastapi.responses import JSONResponse
 
     fake = fake or FakeLLM()
     app = FastAPI(title="fake-llm")
