@@ -21,7 +21,7 @@ from .config import ROOT, SKIP, StepSelection, load_models, load_selection
 def _judge_chain(models, judge: str | None) -> list[str]:
     if judge == "none":
         return []
-    by_price = sorted(models, key=lambda m: -(models[m].price.input + 4 * models[m].price.output))
+    by_price = sorted([m for m in models if models[m].can("judge")], key=lambda m: -(models[m].price.input + 4 * models[m].price.output))
     if judge:
         if judge not in models:
             sys.exit(f"--judge {judge!r} is not in config/models.yaml")

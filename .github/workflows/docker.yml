@@ -34,6 +34,24 @@ jobs:
           a = json.load(open('plan.json'))
           print(json.dumps(a, indent=1)[:1500])
           assert a['plan'] and all(s['citations'] for s in a['plan'])"
+      - name: Replace every model, as a reviewer would, without rebuilding
+        run: |
+          cp config/models.fake.docker.yaml config/models.yaml
+          docker compose restart planner
+          docker compose up -d --wait --wait-timeout 60 planner
+          curl -fsS --retry 3 http://localhost:8000/v1/plan -H 'content-type: application/json' \
+            -d '{"scenario": "A fintech wants to place orders for its users with one shared API key."}' | head -c 600
+      - name: Run optimize in the container and serve the result
+        run: |
+          docker compose run --rm --user root planner python -m planner optimize \
+            --eval eval/scenarios.jsonl --min-quality 0.6 --budget-usd 5 2>&1 | tail -5
+          cat config/selected.yaml
+          grep -q 'model: fake-' config/selected.yaml
+          head -3 reports/optimize.csv
+          docker compose restart planner
+          docker compose up -d --wait --wait-timeout 60 planner
+          curl -fsS --retry 3 http://localhost:8000/v1/plan -H 'content-type: application/json' \
+            -d '{"scenario": "A fintech wants to place orders for its users with one shared API key."}' | head -c 600
       - name: Logs
         if: always()
         run: docker compose --profile fake logs --tail 60

@@ -40,12 +40,6 @@ class OpenQuestion(BaseModel):
     why_unclear: str = ""
 
 
-class RelianceNote(BaseModel):
-    document: str
-    instead_of: str = ""
-    reason: str = ""
-
-
 class ModelUse(BaseModel):
     step: str
     model: str
@@ -63,7 +57,6 @@ class PlanResponse(BaseModel):
     plan: list[PlanStep]
     not_allowed: list[NotAllowed]
     open_questions: list[OpenQuestion]
-    documents_relied_on: list[RelianceNote] = Field(default_factory=list)
     usage: Usage
 
 

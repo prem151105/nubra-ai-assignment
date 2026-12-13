@@ -15,10 +15,10 @@ from .errors import (
     ServerError,
     TimeoutError,
 )
-from .models import Citation, ModelUse, NotAllowed, OpenQuestion, PlanRequest, PlanResponse, PlanStep, RelianceNote, Usage
+from .models import Citation, ModelUse, NotAllowed, OpenQuestion, PlanRequest, PlanResponse, PlanStep, Usage
 
 __all__ = [
     "PlannerClient", "AsyncPlannerClient",
     "PlannerAPIError", "BudgetExceededError", "RateLimitedError", "TimeoutError", "ServerError", "InvalidRequestError",
-    "PlanRequest", "PlanResponse", "PlanStep", "Citation", "NotAllowed", "OpenQuestion", "RelianceNote", "Usage", "ModelUse",
+    "PlanRequest", "PlanResponse", "PlanStep", "Citation", "NotAllowed", "OpenQuestion", "Usage", "ModelUse",
 ]

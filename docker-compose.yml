@@ -8,6 +8,10 @@ services:
     environment:
       PLANNER_TOTAL_BUDGET_USD: ${PLANNER_TOTAL_BUDGET_USD:-5}
       PLANNER_MAX_COST_PER_REQUEST_USD: ${PLANNER_MAX_COST_PER_REQUEST_USD:-0.05}
+    volumes:
+      - ./config:/app/config    # edit models.yaml without rebuilding; optimize writes selected.yaml here
+      - ./eval:/app/eval
+      - ./reports:/app/reports
     restart: unless-stopped
 
   # Offline demo / load testing without any API key:

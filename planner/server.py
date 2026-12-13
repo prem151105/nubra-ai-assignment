@@ -25,6 +25,21 @@ def _error(status: int, type_: str, message: str, headers: dict | None = None) -
     return JSONResponse({"error": {"type": type_, "message": message}}, status_code=status, headers=headers)
 
 
+def _name_relied_on(answer: dict) -> list[dict]:
+    """Plan steps with each "relied on X, not Y" note added to the ``why`` of the step that cites X.
+
+    The assignment fixes the response fields, and the answer must still say which document won a conflict.
+    """
+    plan = [dict(p) for p in answer["plan"]]
+    for note in answer.get("documents_relied_on", []):
+        step = next((p for p in plan if any(c["document"] == note["document"] for c in p["citations"])), None)
+        if step is None or not note["instead_of"]:
+            continue  # every citation already names its document
+        reason = f": {note['reason'].rstrip('.')}" if note["reason"] else ""
+        step["why"] = f"{step['why']} [Relied on {note['document']}, not {note['instead_of']}{reason}.]".strip()
+    return plan
+
+
 def create_app(runtime_factory=build_runtime) -> FastAPI:
     state: dict[str, Runtime] = {}
     # Bound concurrent pipelines; beyond this requests queue instead of piling onto providers.
@@ -79,10 +94,9 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
             result = await rt.pipeline.run(req.scenario, max_cost_usd=cap)
         a = result.answer
         return {
-            "plan": a["plan"],
+            "plan": _name_relied_on(a),
             "not_allowed": a["not_allowed"],
             "open_questions": a["open_questions"],
-            "documents_relied_on": a.get("documents_relied_on", []),
             "usage": {
                 "cost_usd": round(result.usage.cost, 6),
                 "input_tokens": result.usage.input_tokens,

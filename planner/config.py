@@ -12,6 +12,7 @@ variables, never in code:
 """
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +21,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+log = logging.getLogger("planner.config")
 
 # Pipeline steps that call an LLM. "retrieve" is deterministic and has no model.
 LLM_STEPS = ("analyze", "draft", "verify")
@@ -80,18 +82,25 @@ def _parse_model(raw: dict[str, Any]) -> ModelConfig:
     api = str(raw["api"]).lower()
     if api not in ("openai", "anthropic"):
         raise ValueError(f"model {raw['id']}: api must be 'openai' or 'anthropic', got {api!r}")
+    # No defaults here: a model without a price would look free and slip past every cost cap.
     p = raw.get("price_per_million_tokens") or {}
     lim = raw.get("limits") or {}
+    missing = [f"price_per_million_tokens.{k}" for k in ("input", "output") if p.get(k) is None]
+    missing += [f"limits.{k}" for k in ("requests_per_minute", "tokens_per_minute") if lim.get(k) is None]
+    if missing:
+        raise ValueError(f"model {raw['id']}: missing {missing}")
+    if min(float(p["input"]), float(p["output"])) < 0 or min(int(v) for v in lim.values()) <= 0:
+        raise ValueError(f"model {raw['id']}: prices must be >= 0 and limits > 0")
     return ModelConfig(
         id=str(raw["id"]),
         api=api,
         base_url=str(raw["base_url"]).rstrip("/"),
         api_key_env=str(raw["api_key_env"]),
         model=str(raw["model"]),
-        price=Price(float(p.get("input", 0.0)), float(p.get("output", 0.0))),
+        price=Price(float(p["input"]), float(p["output"])),
         limits=Limits(
-            int(lim.get("requests_per_minute", 60)),
-            int(lim.get("tokens_per_minute", 100_000)),
+            int(lim["requests_per_minute"]),
+            int(lim["tokens_per_minute"]),
         ),
         timeout_s=float(raw.get("timeout_s", 60.0)),
         max_output_tokens=int(raw.get("max_output_tokens", 4096)),
@@ -134,16 +143,19 @@ class StepSelection:
 
 
 def load_selection(models: dict[str, ModelConfig], path: Path | None = None) -> dict[str, StepSelection]:
-    """Read config/selected.yaml. If it is missing, fall back to a sane default:
-    the cheapest model everywhere, with every other model as fallback."""
+    """Read config/selected.yaml. Models it names that are no longer in models.yaml are
+    ignored, so swapping the model list never stops the service or ``optimize``. A step with
+    nothing left uses the cheapest model allowed in that role, the others as fallback."""
     path = path or _env_path("PLANNER_SELECTED_FILE", ROOT / "config" / "selected.yaml")
     by_price = sorted(models.values(), key=lambda m: m.price.input + m.price.output)
-    default_chain = [m.id for m in by_price]
     sel: dict[str, StepSelection] = {}
     raw: dict[str, Any] = {}
     if Path(path).exists():
         raw = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("steps", {})
     for step in LLM_STEPS:
+        default_chain = [m.id for m in by_price if m.can(step)]
+        if not default_chain:
+            raise ValueError(f"models.yaml: no model may be used for step {step!r} (check 'roles')")
         entry = raw.get(step)
         if entry is None:
             sel[step] = StepSelection(default_chain[0], default_chain[1:])
@@ -152,10 +164,12 @@ def load_selection(models: dict[str, ModelConfig], path: Path | None = None) -> 
             entry = {"model": entry}
         model = str(entry["model"])
         fallbacks = [str(f) for f in entry.get("fallbacks", [])]
-        # Ignore models that are no longer configured instead of crashing at request time.
-        if model != SKIP and model not in models:
-            raise ValueError(f"selected.yaml: step {step} uses unknown model {model!r}")
         fallbacks = [f for f in fallbacks if f in models]
+        if model != SKIP and model not in models:
+            usable = fallbacks or default_chain
+            log.warning("selected.yaml: step %s uses %r, which is not in models.yaml; using %r. "
+                        "Run `python -m planner optimize` to choose for the current models.", step, model, usable[0])
+            model, fallbacks = usable[0], usable[1:]
         if model != SKIP and not fallbacks:
             fallbacks = [m for m in default_chain if m != model]
         sel[step] = StepSelection(model, fallbacks)

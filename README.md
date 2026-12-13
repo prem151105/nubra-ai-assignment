@@ -30,6 +30,8 @@ or with Docker:
 
 ```bash
 docker compose up --build         # reads .env; serves on :8000
+docker compose run --rm --user root planner python -m planner optimize --min-quality 0.8 --budget-usd 5
+docker compose restart planner    # serve with the newly selected models
 docker compose --profile fake up  # no keys needed: planner on :8001 backed by fake models with injected failures
 ```
 
@@ -47,11 +49,13 @@ curl -s localhost:8000/v1/plan -H 'content-type: application/json' \
   "plan": [{"step": "...", "why": "...", "citations": [{"document": "01_SEBI_...pdf", "page": 3, "quote": "..."}]}],
   "not_allowed": [{"what": "...", "alternative": "nearest allowed option", "citations": [...]}],
   "open_questions": [{"question": "...", "why_unclear": "..."}],
-  "documents_relied_on": [{"document": "11_...", "instead_of": "10_...", "reason": "11 replaces 10"}],
   "usage": {"cost_usd": 0.0041, "input_tokens": 9120, "output_tokens": 2210, "latency_ms": 11800,
             "models": [{"step": "analyze", "model": "..."}, {"step": "draft", "model": "..."}, {"step": "verify", "model": "..."}]}
 }
 ```
+
+Where a newer rule replaces an older one, the step's `why` ends with the document relied on, e.g.
+`[Relied on 11_NSE_..., not 10_NSE_...: 11 replaces 10.]`.
 
 Errors are always `{"error": {"type", "message"}}` (plus `"usage"` with the money already spent, if any):
 
@@ -85,6 +89,11 @@ Each entry in `config/models.yaml`:
 
 Add, remove or swap models by editing this file, then re-run `optimize`. Models whose key variable is unset are
 skipped (the next model in the fallback chain is used). No code changes are needed for a new provider.
+
+**Replacing every model works too.** Until `optimize` has run on the new list, names in the old `selected.yaml` that no
+longer exist are ignored with a warning, and the cheapest configured model is used. A model without a price or limits
+is refused at startup, because it would slip past the cost caps. With Docker, `config/` is mounted: edit `models.yaml`,
+then `docker compose restart planner` (after changing `.env`: `docker compose up -d`).
 
 Environment (see [`.env.example`](.env.example)):
 
@@ -237,7 +246,7 @@ per-request costs and the ledger agree to $10^-5.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 37 tests, offline (fake LLM transport), ~15 s
+pytest -q tests                     # 43 tests, offline (fake LLM transport), ~15 s
 pytest -q client/tests              # client package: 10 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
