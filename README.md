@@ -63,7 +63,7 @@ Errors are always `{"error": {"type", "message"}}` (plus `"usage"` with the mone
 | 502 | `upstream_error` | every model in the chain failed |
 | 504 | `upstream_timeout` | every model in the chain timed out |
 
-`GET /v1/usage` returns process-wide spend and token totals; `GET /healthz`.
+`GET /v1/usage` returns process-wide spend and token totals; `GET /health` is the liveness check.
 
 ---
 
@@ -108,12 +108,22 @@ Environment (see [`.env.example`](.env.example)):
    recordings; corrigendum 08 amends 05/06; FAQ 09 is guidance only). This is curated once, from the documents'
    own text, because "what is in force" cannot be guessed reliably from similarity scores. Ingest also embeds
    every chunk with `BAAI/bge-small-en-v1.5` (fastembed, local ONNX on CPU, no API key) into `data/index/`.
+
+   The source files contain traps that plain text extraction gets wrong, so ingest also:
+   - **drops struck-out text** in document 16, a tracked-changes copy where about a third of the words are deletions;
+   - **restores text with no text layer** in document 03 (parts of C.3, C.4, E.3 and I.h are visible but not
+     extractable), read once with OCR by `scripts/ocr_scan.py` and committed as `data/ocr_lines.json`;
+   - **drops repealed wording** quoted in the footnotes of documents 13 and 14, keeping the notes that give dates.
+
+   Page numbers in citations are PDF page indexes. "In force" means in force on `AS_OF_DATE` (default: today): later
+   documents are ignored and cannot supersede anything yet. This works at document level, not clause level.
 2. **Analyze** (LLM, optional): turns the scenario into 3–6 regulatory search queries.
 3. **Retrieve** (hybrid): BM25 with domain synonyms *and* dense embeddings, over all queries, fused by reciprocal
    rank (RRF, k=60; Cormack et al. 2009). The excerpts are then ordered so the strongest documents sit at the start
    and end of the context, not the middle (Liu et al., *Lost in the Middle*, TACL 2024). Superseded text is
    down-weighted and, whenever it is retrieved, the matching passage of the replacing document is added, so the
-   drafter sees both and the status labels in its context.
+   drafter sees both and the status labels in its context. When an *amended* page is retrieved, the page that amends
+   it is added too, from hand-checked page links in `documents.yaml`.
 4. **Draft** (LLM): returns JSON. It may cite only the numbered excerpts it was given. If the quote check (step 5)
    drops more than a third of its citations, the request is redrafted once by the next model in the chain and the
    answer with more verified claims is kept (a FrugalGPT-style cascade, Chen et al. 2023).
@@ -150,12 +160,14 @@ hallucination rate, measured cost per answer, p50/p95 latency, errors, spend.
 ## Evaluation
 
 ```bash
-python -m planner eval --eval eval/scenarios.jsonl --judge gpt-oss-120b   # or --judge none (offline scorer)
+python -m planner eval --eval eval/scenarios.jsonl --judge nim-nemotron-3.5-super   # or --judge none (offline scorer)
 ```
 
 [`eval/scenarios.jsonl`](eval/scenarios.jsonl): 23 scenarios (11 plan, 8 with not-allowed items, 4 the documents
 do not settle, 4 where an amended/replaced rule must win). Each lists key points (with the source page), the
 documents that must be cited, and documents that must not be relied on as current.
+[`eval/heldout.jsonl`](eval/heldout.jsonl) has 8 more, written from the documents before the last round of changes and
+used only for reporting.
 
 | metric | how it is measured |
 |---|---|
@@ -173,29 +185,37 @@ Write-up: [`docs/writeup.pdf`](docs/writeup.pdf). Raw data: [`reports/optimize.c
 [`reports/eval_summary.json`](reports/eval_summary.json), [`reports/eval_answers.json`](reports/eval_answers.json).
 
 **Selected:** draft with `nim-glm-5.3-flash` (NVIDIA NIM), no analyze/verify step; fallbacks in `selected.yaml`.
-Judge: `nim-nemotron-3.5-super`, a judge-only model, so no candidate grades itself (it shares a family with one
-candidate, Nemotron Lightning). Retrieval was tuned on these same 23 scenarios; there is no held-out set yet.
+Judge: `nim-nemotron-3.5-super`, judge-only, so no candidate grades itself (it shares a family with one candidate,
+Nemotron Lightning). The judge was not checked against human grading.
 
-| Full eval, 23 scenarios | Quality | Accuracy | Citation recall | Hallucination | $/answer | p50 latency |
+| | Quality | Accuracy | Citation recall | Hallucination | $/answer | p50 latency |
 |---|---|---|---|---|---|---|
-| Baseline: `nim-kimi-k3.1-pro` in every step | 0.862 | 0.789 | 0.942 | 0.0% | $0.04436 | 155 s |
-| **Selected: `nim-glm-5.3-flash` draft only** | **0.881** | **0.809** | **0.986** | 0.8% | **$0.00183** | 187 s |
+| Baseline: `nim-kimi-k3.1-pro` in every step (23) | 0.888 | 0.828 | 0.957 | 0.0% | $0.04584 | 213 s |
+| **Selected: `nim-glm-5.3-flash` draft only (23)** | **0.867** | **0.798** | **0.964** | 2.1% | **$0.00194** | 109 s |
+| Same, repeated without cached answers (23) | 0.865 | 0.789 | 0.964 | 0.8% | $0.00197 | 133 s |
+| Same, held-out scenarios (8) | 0.888 | 0.813 | 1.000 | 0.0% | $0.00172 | 105 s |
 
-Cost per answer fell 95.9% (24×) at similar quality (+0.02 on 23 scenarios, one run, is within noise); latency is the trade-off. The search spent $0.095 of the $5
-cap (cached responses from two earlier attempts that stopped when the Groq judge hit its daily quota).
+Cost per answer fell 95.8% (24×) for 0.02 less quality, still above the 0.8 bar. The baseline is pinned with
+`--baseline nim-kimi-k3.1-pro`: the automatic choice (most expensive healthy model) was Gemini Flash 3.5, whose free
+daily quota ran out partway. The table replays cached answers collected over several attempts, because the free tier
+often refused Kimi; the final run itself spent $0.452 of the $5 cap at list prices. The optimizer gives up on a drafter
+after 4 clear misses, so "cheapest" means cheapest among the combinations tried.
 
 ![quality vs cost](docs/figures/pareto.png)
 
-**Retrieval** (share of eval key points whose annotated source page reaches the model; no LLM involved,
-[`reports/retrieval_recall.csv`](reports/retrieval_recall.csv)):
+**Retrieval** (share of key points whose annotated source page is retrieved, scenario text only, no LLM;
+`python scripts/measure_retrieval.py`, [`reports/retrieval_recall.csv`](reports/retrieval_recall.csv)):
 
-| Method | 14 chunks | 20 | 24 | 28 |
+| Method (max chunks before linked pages) | 14 | 20 | 24 | 28 |
 |---|---|---|---|---|
-| BM25 + synonyms | 51% | 60% | – | 63% |
-| **Hybrid BM25 + bge-small (used, 24)** | 62% | 72% | **75%** | 79% |
-| + MiniLM cross-encoder reranker | 62% | 67% | 75% | 78% |
+| BM25 + synonyms, 23 scenarios | 59% | 62% | 63% | 63% |
+| **Hybrid BM25 + bge-small, 23 scenarios (24 used)** | 72% | 80% | **81%** | 81% |
+| BM25, held-out | 78% | 83% | 83% | 83% |
+| **Hybrid, held-out** | 87% | 91% | **91%** | 91% |
 
-Rerankers gave no gain for ~6 s of CPU per request, so they are not used.
+Two small cross-encoder rerankers gave no gain at 24 chunks for ~6 s of CPU per request, so they are not used. That
+test predates a correction of ten wrong page notes in the eval set
+([`reports/retrieval_rerankers_old_annotations.csv`](reports/retrieval_rerankers_old_annotations.csv)).
 
 **Load** ([`reports/`](reports/), `scripts/load_test.py`): 60 parallel requests against simulated 40-RPM providers went from
 41/60 OK with 66 provider rate-limit violations (token bucket) to 60/60 OK and 0 violations (sliding-window log);
@@ -217,7 +237,7 @@ per-request costs and the ledger agree to $10^-5.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 28 tests, offline (fake LLM transport), ~7 s
+pytest -q tests                     # 36 tests, offline (fake LLM transport), ~15 s
 pytest -q client/tests              # client package: 10 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05

@@ -62,7 +62,7 @@ def architecture() -> None:
     steps = [
         ("Scenario", "POST /v1/plan\n+ max_cost_usd", "#ffffff"),
         ("1 Analyze", "LLM: 3-6\nsearch queries\n(skippable)", llm),
-        ("2 Retrieve", "BM25 + RRF;\nsuperseded x0.35;\nadd replacement", det),
+        ("2 Retrieve", "BM25 + dense, RRF;\nsuperseded x0.35;\nadd replacement", det),
         ("3 Draft", "LLM: JSON plan,\nnot allowed, open\nquestions + cites", llm),
         ("Quote check", "match quote on\npage; repair\nor drop claim", det),
         ("4 Verify", "LLM: unsupported\nclaim -> open\nquestion (skip.)", llm),
@@ -77,7 +77,7 @@ def architecture() -> None:
         arrow(1 + (i + 1) * (w + gap) - gap + 0.3, y + h / 2, 1 + (i + 1) * (w + gap) - 0.3, y + h / 2)
 
     # Shared services row.
-    box(1, 1.5, 29, 12.5, "Corpus index", "16 docs, 600 pages, 1,264 chunks\nstatus: in force / amended /\nsuperseded / guidance", det)
+    box(1, 1.5, 29, 12.5, "Corpus index", "16 docs, 600 pages, 1,157 chunks\nstatus: in force / amended /\nsuperseded / guidance", det)
     box(33, 1.5, 37, 12.5, "Model router (every LLM call)",
         "RPM/TPM sliding window per model\ncost ledger: reserve before, settle after\nretry + backoff, fallback, circuit breaker", llm, edge=BLUE)
     box(73, 1.5, 26, 12.5, "Optimizer (offline)", "model per step, searched\non the eval set under a\n$ cap -> selected.yaml", "#ffffff")
@@ -129,13 +129,6 @@ def pareto(rows: list[dict], min_quality: float, selected: tuple | None) -> None
         ax.scatter(*zip(*sub), s=22, color=MUTED, edgecolor="white", linewidth=0.8, zorder=3, label="subset (6 scenarios)")
     if full:
         ax.scatter(*zip(*full), s=34, color=BLUE, edgecolor="white", linewidth=0.8, zorder=4, label="full set (23)")
-    # Pareto frontier over all points: cheapest for its quality.
-    frontier, best = [], -1.0
-    for c, q, _ in sorted(pts, key=lambda t: (t[0], -t[1])):
-        if q > best:
-            frontier.append((c, q))
-            best = q
-    ax.plot(*zip(*frontier), color=BLUE, lw=1.0, alpha=0.6, zorder=2, drawstyle="steps-post")
     ax.axhline(min_quality, color=ORANGE, lw=1.0, ls="--", zorder=1)
     ax.text(ax.get_xlim()[0] if False else min(c for c, _, _ in pts), min_quality + 0.01, f"quality bar {min_quality}",
             color=INK2, fontsize=6.5, va="bottom")
@@ -143,10 +136,10 @@ def pareto(rows: list[dict], min_quality: float, selected: tuple | None) -> None
         combo = (r["model_analyze"], r["model_draft"], r["model_verify"])
         if selected and combo == tuple(selected) and r["eval_set"] == "full":
             ax.scatter([c], [q], s=90, facecolor="none", edgecolor=ORANGE, linewidth=1.6, zorder=5)
-            ax.annotate("selected: " + label(r), (c, q), xytext=(9, -3), textcoords="offset points", fontsize=6.3, color=INK)
+            ax.annotate("selected: " + label(r), (c, q), xytext=(0, 9), textcoords="offset points", fontsize=6.3, color=INK, ha="center")
         elif r["phase"] == "baseline":
-            ax.annotate("baseline (most expensive\nmodel in every step)\n" + r["model_draft"] + " x3", (c, q),
-                        xytext=(-4, -10), textcoords="offset points", fontsize=6.3, color=INK, ha="right", va="top")
+            ax.annotate("baseline:\n" + r["model_draft"] + " x3", (c, q),
+                        xytext=(-6, 0), textcoords="offset points", fontsize=6.3, color=INK, ha="right", va="center")
     ax.set_xscale("log")
     ax.set_xlabel("measured cost per answer (USD, log scale)")
     ax.set_ylabel("quality (answered scenarios)")

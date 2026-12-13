@@ -25,90 +25,92 @@ code { font-family: Consolas, monospace; font-size: 8.3pt; }
 <div class="cols">
 
 <h2>1. Pipeline</h2>
-<p>16 documents (600 pages) are split into 1,264 page-level chunks; every chunk keeps its document, page and
-<b>status</b> (in force / superseded / amended / guidance) from a curated <code>documents.yaml</code>, because
-"which rule is in force" cannot be inferred from similarity scores. A request then runs:</p>
+<p>16 documents (600 pages) become 1,157 page-level chunks; each keeps its document, page and <b>status</b> (in force /
+superseded / amended / guidance) from a hand-checked <code>documents.yaml</code>. Plain extraction gets three things
+wrong, all fixed at ingest: document 16 is a tracked-changes copy, where <b>a third of the words are struck out</b>;
+document 03 has visible rules with <b>no text layer</b> (recovered by OCR); documents 13/14 quote <b>repealed wording</b>
+in footnotes. Each request then runs:</p>
 <ol>
-<li><b>Analyze</b> (optional LLM): scenario → 3–6 regulatory queries.</li>
-<li><b>Hybrid retrieve</b>: BM25 + local <code>bge-small</code> embeddings, fused by RRF (k=60). Superseded text is
-down-weighted ×0.35 and always paired with the replacing passage. Excerpts are ordered strongest-first/strongest-last
+<li><b>Analyze</b> (optional LLM): scenario → 3–6 search queries.</li>
+<li><b>Hybrid retrieve</b> (no LLM): BM25 + local <code>bge-small</code>, fused by RRF. Superseded text is weighted ×0.35
+and paired with its replacement; an amended page brings the page that amends it. Strongest excerpts go first and last
 (<i>Lost in the Middle</i>, Liu et al. 2024).</li>
-<li><b>Draft</b> (LLM, JSON): plan / not_allowed / open_questions, citing only numbered excerpts.</li>
-<li><b>Quote check</b> (deterministic, rapidfuzz): each quote must align with its page; wrong page/doc is repaired,
-an untraceable quote is dropped, an uncited claim removed. If &gt;34% of citations drop, the next model redrafts
-once (FrugalGPT-style cascade).</li>
-<li><b>Verify</b> (optional LLM, CoVe-like): unsupported claims move to <code>open_questions</code>.</li>
+<li><b>Draft</b> (LLM, JSON), citing only numbered excerpts.</li>
+<li><b>Quote check</b> (code): each quote must match its page. A wrong page is repaired, an untraceable quote dropped, an
+uncited claim removed. If &gt;34% of citations drop, the next model redrafts once.</li>
+<li><b>Verify</b> (optional LLM): unsupported claims move to <code>open_questions</code>.</li>
 </ol>
 <figure><img src="figures/architecture.png"><figcaption>Fig. 1. Request path. Every LLM call goes through one router
 (rate limits, retries, fallback, circuit breaker, cost ledger).</figcaption></figure>
-<p><b>Retrieval was a bottleneck.</b> The first model search (Gemini and Groq only) found no combination above 0.6
-quality, and tracing it showed many key points' source pages never reached the model. Dense retrieval adds 11 to 16
-points of recall at equal context size; using 24 excerpts instead of 14 brings it to 75%. Stronger drafters, added
-at the same time, account for the rest of the gain. Cross-encoder rerankers (MiniLM, jina-tiny) gave no gain at ~6 s CPU per request, consistent
-with reports that rerankers help less on top of a strong hybrid; they were not adopted.</p>
-<table><tr><th>Key-point page recall</th><th>14 chunks</th><th>20</th><th>24</th><th>28</th></tr>
-<tr><td>BM25 + synonyms</td><td>51%</td><td>60%</td><td>–</td><td>63%</td></tr>
-<tr class="sel"><td>Hybrid BM25 + dense (used)</td><td>62%</td><td>72%</td><td>75%</td><td>79%</td></tr>
-<tr><td>+ MiniLM reranker</td><td>62%</td><td>67%</td><td>75%</td><td>78%</td></tr></table>
+<p><b>Retrieval.</b> Recall of annotated source pages, using the scenario text only. Two small rerankers gave no gain for
+~6 s of CPU per request (tested before ten wrong page notes in the eval set were corrected), so they are not used.</p>
+<table><tr><th>Max chunks</th><th>14</th><th>20</th><th>24</th></tr>
+<tr><td>BM25 + synonyms</td><td>59%</td><td>62%</td><td>63%</td></tr>
+<tr class="sel"><td>Hybrid BM25 + dense (24 used)</td><td>72%</td><td>80%</td><td>81%</td></tr>
+<tr><td>Hybrid, 8 held-out scenarios</td><td>87%</td><td>91%</td><td>91%</td></tr></table>
 
 <h2>2. Evaluation: what is measured and how</h2>
 <p>23 scenarios (tags: 11 plan, 8 not-allowed, 4 unsettled, 4 amended/superseded) with annotated key points and source pages.
 <b>Accuracy</b>: share of key points the answer covers, judged by one fixed LLM that is never a
 candidate (self-preference bias, Zheng et al. 2023); it shares a family with one candidate, Nemotron Lightning. <b>Hallucination rate</b>: share
 of claims whose cited quote does not support them (judge) or whose quote is not on the cited page (deterministic).
-<b>Citation recall</b>: annotated source pages cited. <b>Quality</b> = 0.6·acc + 0.2·cit + 0.2·(1−hal). Cost is
+<b>Citation recall</b>: share of required documents cited. <b>Quality</b> = 0.6·acc + 0.2·cit + 0.2·(1−hal). Cost is
 summed from provider-reported tokens × configured prices; latency is wall-clock per request.
-Limits: retrieval was tuned on these same 23 scenarios (no held-out set) and the judge was not checked by hand.</p>
+Eight further
+scenarios, written before the last changes, are held out. Limit: the judge was not checked against human grading.</p>
 
 <h2>3. Model search</h2>
 <p><code>optimize</code> adapts to any <code>models.yaml</code>: (1) health-check each model with a nonce prompt
-(so a cache cannot fake health); (2) baseline = most expensive healthy model in every step; (3) screen each drafter
+(so a cache cannot fake health); (2) baseline = one premium model in every step (default: the most expensive healthy one); (3) screen each drafter
 on a stratified 6-scenario subset; (4) measure analyze/verify helper uplift; (5) prune combinations whose optimistic
 bound cannot reach the bar; (6) confirm survivors cheapest-first on all scenarios; first pass wins. Spend is
 projected ×1.3 before each run and hard-capped by the ledger.</p>
-<p>12 models configured over Gemini, Groq and NVIDIA NIM; two were out of quota and 7 could draft. Judge: Nemotron
-3.5 Super (judge-only). Steps as analyze / draft / verify; "–" = skipped. Q = quality, acc = accuracy, hal = hallucination rate.</p>
+<p>12 models are configured over Gemini, Groq and NVIDIA NIM. Judge: Nemotron 3.5 Super (judge-only). Q = quality, acc =
+accuracy, hal = hallucination rate; "–" = step skipped. The baseline is
+pinned to Kimi K3.1 Pro: the default choice, Gemini Flash 3.5, ran out of free quota partway.</p>
 <table><tr><th>Phase (n)</th><th>analyze / draft / verify</th><th>Q</th><th>acc</th><th>hal</th><th>$/answer</th></tr>
-<tr><td>baseline (23)</td><td>Kimi K3.1 Pro ×3</td><td>0.862</td><td>0.789</td><td>0.000</td><td>0.04436</td></tr>
-<tr><td>screen (6)</td><td>– / Kimi K3.1 Pro / –</td><td>0.860</td><td>0.766</td><td>0.000</td><td>0.03489</td></tr>
-<tr><td>screen (6)</td><td>– / GLM-5.3 Flash / –</td><td>0.849</td><td>0.766</td><td>0.000</td><td>0.00176</td></tr>
-<tr><td>screen (6)</td><td>– / MiniMax M3.1 Flash / –</td><td>0.840</td><td>0.780</td><td>0.000</td><td>0.00367</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash 3 / –</td><td>0.728</td><td>0.669</td><td>0.116</td><td>0.00907</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash 2.5 / –</td><td>0.699</td><td>0.627</td><td>0.042</td><td>0.00479</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash-Lite 3.5 / –</td><td>0.621</td><td>0.488</td><td>0.045</td><td>0.00479</td></tr>
-<tr><td>screen (6)</td><td>– / Nemotron 3.5 Lightning / –</td><td>0.568</td><td>0.416</td><td>0.051</td><td>0.00049</td></tr>
-<tr><td>uplift (6)</td><td>Lightning / GLM-5.3 / –</td><td>0.774</td><td>0.669</td><td>0.000</td><td>0.00190</td></tr>
-<tr class="sel"><td>confirm (23)</td><td>– / GLM-5.3 Flash / –</td><td>0.881</td><td>0.809</td><td>0.008</td><td>0.00183</td></tr></table>
-<p class="cap">An LLM query-rewriting step <i>hurt</i> (−0.075) and an LLM verifier added nothing on the subset, so the
-search dropped both. 300 of 700 combinations survived pruning; the first confirmed one passed. Citation recall
-0.99, context recall 0.79, 0 errors. The final <code>eval</code> replays the same cached answers, so it is not an
-independent repeat.
-Search spend: $0.095 of the $5 cap (responses cached from two earlier attempts that stopped when the Groq judge
-hit its daily quota; ≈$2.3 at list prices over all attempts, $0 billed on free tiers).</p>
-<figure><img src="figures/pareto.png"><figcaption>Fig. 2. Every combination tried: measured cost (log) vs quality.
-The selected configuration matches the baseline at 1/24 of its cost.</figcaption></figure>
+<tr><td>baseline (23)</td><td>Kimi K3.1 Pro ×3</td><td>0.888</td><td>0.828</td><td>0.000</td><td>0.04584</td></tr>
+<tr><td>screen (6)</td><td>– / Kimi K3.1 Pro / –</td><td>0.849</td><td>0.766</td><td>0.000</td><td>0.03481</td></tr>
+<tr><td>screen (6)</td><td>– / GLM-5.3 Flash / –</td><td>0.799</td><td>0.725</td><td>0.034</td><td>0.00187</td></tr>
+<tr><td>screen (6)</td><td>– / MiniMax M3.1 Flash / –</td><td>0.785</td><td>0.669</td><td>0.000</td><td>0.00390</td></tr>
+<tr><td>screen (6)</td><td>– / Gemini Flash 3 / –</td><td>0.745</td><td>0.711</td><td>0.075</td><td>0.00892</td></tr>
+<tr><td>screen (6)</td><td>– / Nemotron Lightning / –</td><td>0.725</td><td>0.638</td><td>0.077</td><td>0.00060</td></tr>
+<tr><td>screen (6)</td><td>– / Gemini Flash 2.5 / –</td><td>0.721</td><td>0.627</td><td>0.040</td><td>0.00529</td></tr>
+<tr><td>screen (6)</td><td>– / Gemini Flash 3.5 / –*</td><td>0.704</td><td>0.475</td><td>0.115</td><td>0.02870</td></tr>
+<tr><td>screen (6)</td><td>– / Gemini Flash-Lite 3.5 / –</td><td>0.682</td><td>0.572</td><td>0.045</td><td>0.00495</td></tr>
+<tr><td>uplift (6)</td><td>Nemotron Lightning / GLM-5.3 Flash / –</td><td>0.796</td><td>0.707</td><td>0.000</td><td>0.00204</td></tr>
+<tr><td>uplift (6)</td><td>– / GLM-5.3 Flash / Nemotron Lightning</td><td>0.799</td><td>0.725</td><td>0.035</td><td>0.00196</td></tr>
+<tr><td>uplift (6)</td><td>Nemotron Lightning / Kimi K3.1 Pro / –*</td><td>0.923</td><td>0.744</td><td>0.018</td><td>0.03195</td></tr>
+<tr><td>uplift (6)</td><td>– / Kimi K3.1 Pro / Nemotron Lightning</td><td>0.849</td><td>0.766</td><td>0.000</td><td>0.03494</td></tr>
+<tr class="sel"><td>confirm (23)</td><td>– / GLM-5.3 Flash / –</td><td>0.867</td><td>0.798</td><td>0.021</td><td>0.00194</td></tr>
+</table>
+<p class="cap">*One of 6 runs failed; Q is over the answered ones, so 0.923 is not comparable; acc counts failures as 0. Neither an analyze nor a verify step helped GLM. A drafter is given up after 4 clear
+misses (Nemotron Lightning was), so the pick is the cheapest passing combination <i>among those tried</i>. Judge prompts and
+answers are cached: this table replays answers collected over several attempts, because the free tier often refused
+Kimi. New spend in the final run: $0.452 of the $5 cap (list prices; $0 billed).</p>
+<figure><img src="figures/pareto.png"><figcaption>Fig. 2. Combinations tried: measured cost (log scale) vs quality.</figcaption></figure>
 
 <h2>4. Cost before vs after</h2>
-<table><tr><th>Full eval, 23 scenarios</th><th>Quality</th><th>Halluc.</th><th>$/answer</th><th>$/1,000 plans</th><th>p50 latency</th></tr>
-<tr><td>Before: Kimi K3.1 Pro ×3</td><td>0.862</td><td>0.0%</td><td>0.04436</td><td>44.36</td><td>155 s</td></tr>
-<tr class="sel"><td>After: GLM-5.3 Flash draft only</td><td>0.881</td><td>0.8%</td><td>0.00183</td><td>1.83</td><td>187 s</td></tr></table>
-<p><b>−95.9% cost (24× cheaper) at similar quality</b> (+0.02 on 23 scenarios, one run: within noise). The drivers: a
-cheaper drafter, and one LLM call instead of three. The price is latency: GLM is slower on NIM's free tier (p95
-236 s); latency was not part of the objective. Costs use list prices for each model; actual billing was $0.</p>
+<table><tr><th>23 scenarios</th><th>Quality</th><th>Halluc.</th><th>$/answer</th><th>$/1,000 plans</th><th>p50 latency</th></tr>
+<tr><td>Before: Kimi K3.1 Pro ×3</td><td>0.888</td><td>0.0%</td><td>0.04584</td><td>45.84</td><td>213 s</td></tr>
+<tr class="sel"><td>After: GLM-5.3 Flash, draft only</td><td>0.867</td><td>2.1%</td><td>0.00194</td><td>1.94</td><td>109 s</td></tr>
+<tr><td>After, repeated with fresh answers</td><td>0.865</td><td>0.8%</td><td>0.00197</td><td>1.97</td><td>133 s</td></tr>
+<tr><td>After, 8 held-out scenarios</td><td>0.888</td><td>0.0%</td><td>0.00172</td><td>1.72</td><td>105 s</td></tr></table>
+<p><b>−95.8% cost (24× cheaper) for 0.02 less quality</b>, still above the 0.8 bar. The drivers: a cheaper drafter, and one LLM
+call instead of three. Single scenarios move by 0.04 on average between runs (up to 0.3). Costs are list prices; latency
+is from free tiers and was not an objective.</p>
 
-<h2>5. A wrong answer, and how it was caught</h2>
-<p><b>Scenario s03</b> (amended rule): <i>what does a fintech need to be empanelled as an NSE algo provider?</i>
-The answer missed the corrigendum rule that empanelment can be <i>provisional</i>, with ISO 27001 completed within
-3 months, and the VAPT report requirement (accuracy 0.67).</p>
-<p><b>How it was caught.</b> The quote check passed, because every quote was real: it cannot see an omission. The
-eval's key-point check listed both misses. Tracing retrieval showed corrigendum page 08&nbsp;p3 in context but not
-08&nbsp;p2, which holds both rules. The judge also flagged a step naming "Annexure 8"; the fact is right
-(11&nbsp;p64), but the step carries no quote for it.</p>
-<p><b>What I tried and changed.</b> I re-ran s03 with the verify step on. It did not help: the plan was identical, the
-judge's flag disappeared without any change to that step (judge noise), and a <i>correct</i> not-allowed item
-(hosting third-party RAs' black-box algos, ruled out by FAQ 09) was demoted to an open question. So verify stays off.
-<b>s03 is not fixed yet.</b> The fix belongs in retrieval: always pull in the amending page when an amended document
-is retrieved, as already done for superseded ones (§7).</p>
+<h2>5. A wrong answer, how it was caught, what changed</h2>
+<p><b>Scenario s03</b>: <i>what does a fintech need to be empanelled as an NSE algo provider?</i> The answer left out that
+empanelment can be <i>provisional</i>, with ISO 27001 completed within 3 months, and the half-yearly VAPT reports
+(accuracy 0.67).</p>
+<p><b>Caught by</b> the eval's key-point check. The quote check passed: every quote was real, and it cannot see an omission.
+Both rules sit in corrigendum 08, p3, which was split into two chunks; only the second had been retrieved. My first
+diagnosis was wrong because ten page notes in my own eval set pointed to the wrong page; those are corrected.</p>
+<p><b>Changed.</b> The verify step did not help (same plan, and it demoted a correct not-allowed item), so it stayed off. The
+fix is in retrieval: hand-checked links bring in every chunk of the amending page. s03 now states both rules with
+quotes from 08 p3 (accuracy 1.0). <b>Still weak:</b> s04 (registering an in-house TWAP algo) covers only a third to a half of its
+key points, and held-out h06 misses that 03 C.4 and circular 12 disagree on who is "tech-savvy".</p>
 
 <h2>6. What broke under load</h2>
 <p>Load test: 60 parallel requests against <i>simulated</i> providers that enforce 40 RPM per model.</p>
@@ -131,10 +133,8 @@ token quota ran out mid-search.</li>
 
 <h2>7. Next steps</h2>
 <ul>
-<li><b>Correctness:</b> pair amended documents with their amending page (s03); OCR document 03, where part of rule I.h
-is missing from the PDF text layer.</li>
-<li>Contextual chunk headers (Anthropic, 2024: −49% retrieval failures) and a recall-oriented eval with more
-annotated pages.</li>
+<li><b>Correctness:</b> link conflicting clauses both ways (h06); clause-level chunks for registration steps (s04).</li>
+<li>Contextual chunk headers (Anthropic 2024) for the remaining retrieval misses.</li>
 <li>Automatic supersession detection from circular references, with human sign-off.</li>
 <li>A larger, lawyer-reviewed eval set; legal RAG tools still hallucinate &gt;17% (Magesh et al. 2025).</li>
 <li>Learned routing per scenario type (RouteLLM) instead of one fixed chain.</li>

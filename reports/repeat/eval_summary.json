@@ -1,0 +1,30 @@
+{
+  "selection": {
+    "analyze": [
+      "skip"
+    ],
+    "draft": [
+      "nim-glm-5.3-flash"
+    ],
+    "verify": [
+      "skip"
+    ]
+  },
+  "model_analyze": "skip",
+  "model_draft": "nim-glm-5.3-flash",
+  "model_verify": "skip",
+  "n_scenarios": 23,
+  "quality": 0.8645,
+  "quality_answered": 0.8645,
+  "context_recall": 0.8661,
+  "availability": 1.0,
+  "accuracy": 0.789,
+  "citation_recall": 0.9638,
+  "hallucination_rate": 0.0083,
+  "draft_citations_dropped_rate": 0.0021,
+  "cost_per_answer_usd": 0.001973,
+  "p50_latency_ms": 132924,
+  "p95_latency_ms": 371730,
+  "errors": 0,
+  "spent_usd": 0.0572
+}

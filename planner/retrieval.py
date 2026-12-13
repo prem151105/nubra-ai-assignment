@@ -4,8 +4,8 @@ BM25 handles the precise regulatory jargon ("static IP", "black box", "OPS",
 "empanelment"); a small local embedding model (see embeddings.py) handles
 paraphrase. No embedding *API* is used, so any chat model can still be plugged
 in. Measured on the eval set (share of key-point source pages retrieved,
-scenario-only queries): BM25 51% at 14 chunks; hybrid 62% at 14, 72% at 20,
-79% at 28. Recall is further helped by:
+scenario-only queries): BM25 59% at 14 chunks; hybrid 72% at 14, 80% at 20,
+81% at 24. Recall is further helped by:
 
 1. a small domain synonym table (black box <-> blackbox, 2FA <-> two factor ...);
 2. several search queries per scenario (scenario sentences + ``analyze`` LLM step);

@@ -1,26 +1,31 @@
 phase,eval_set,model_analyze,model_draft,model_verify,n_scenarios,quality,quality_answered,availability,accuracy,context_recall,citation_recall,hallucination_rate,draft_citations_dropped_rate,cost_per_answer_usd,est_cost_per_answer_usd,p50_latency_ms,p95_latency_ms,errors,meets_bar,note,run_spend_usd,total_spend_usd,wall_s
-health,-,,flash-lite-3.5,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,flash-2.5,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,flash-3-preview,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,flash-3.6,,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 80764s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000327,
-health,-,,flash-3.5,,,,,,,,,,,,,,,1,,"rate_limited: step health: every model in the chain is rate limited (quota): quota exhausted (retry after 80764s): [{ ""error"": { ""code"": 429, ""message"": ""You exceeded your cu",,0.000327,
-health,-,,gpt-oss-20b,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,gpt-oss-120b,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,nim-glm-5.3-flash,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,nim-minimax-m3.1-flash,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,nim-nemotron-3.5-super,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,nim-nemotron-3.5-lightning,,,,,,,,,,,,,,,0,,ok,,0.000327,
-health,-,,nim-kimi-k3.1-pro,,,,,,,,,,,,,,,0,,ok,,0.000327,
-baseline,full,nim-kimi-k3.1-pro,nim-kimi-k3.1-pro,nim-kimi-k3.1-pro,23,0.8618,0.8618,1.0,0.789,0.8154,0.942,0.0,0.0025,0.044356,0.04435,155337,211577,0,True,,0.057183,0.057511,194.9
-screen,subset,skip,nim-nemotron-3.5-lightning,skip,6,0.5675,0.5675,1.0,0.4155,0.5147,0.6389,0.0513,0.0375,0.000488,0.000488,28557,48740,0,False,,0.002226,0.059736,17.1
-screen,subset,skip,nim-glm-5.3-flash,skip,6,0.8487,0.8487,1.0,0.7663,0.5147,0.9444,0.0,0.0,0.001761,0.00176,79598,200043,0,True,,0.002341,0.062077,3.0
-screen,subset,skip,nim-minimax-m3.1-flash,skip,6,0.8403,0.8403,1.0,0.7802,0.5147,0.8611,0.0,0.0,0.003672,0.003672,57439,63366,0,True,,0.003293,0.06537,3.7
-screen,subset,skip,flash-2.5,skip,6,0.6987,0.6987,1.0,0.6274,0.5147,0.6944,0.0417,0.0,0.004795,0.004793,2797,3810,0,False,,0.00108,0.06645,2.1
-screen,subset,skip,flash-lite-3.5,skip,6,0.6209,0.6209,1.0,0.4885,0.5147,0.6944,0.0455,0.0,0.004786,0.004786,2948,4466,0,False,,0.001076,0.067526,2.3
-screen,subset,skip,flash-3-preview,skip,6,0.7281,0.7281,1.0,0.669,0.5147,0.7778,0.1163,0.0,0.009069,0.009069,9249,45550,0,False,,0.010995,0.078521,58.7
-screen,subset,skip,nim-kimi-k3.1-pro,skip,6,0.8598,0.8598,1.0,0.7663,0.5147,1.0,0.0,0.0,0.034886,0.037705,115270,172696,0,True,,0.003112,0.081633,2.8
-uplift,subset,nim-nemotron-3.5-lightning,nim-kimi-k3.1-pro,skip,6,0.7792,0.7792,1.0,0.669,0.6373,0.8889,0.0,0.0,0.033342,0.03697,100525,164695,0,False,,0.002982,0.084615,5.0
-uplift,subset,skip,nim-kimi-k3.1-pro,nim-nemotron-3.5-lightning,6,0.8598,0.8598,1.0,0.7663,0.5147,1.0,0.0,0.0,0.035004,0.036764,119679,180013,0,True,,0.0,0.084615,0.9
-uplift,subset,nim-nemotron-3.5-lightning,nim-glm-5.3-flash,skip,6,0.7737,0.7737,1.0,0.669,0.6373,0.8611,0.0,0.0,0.001897,0.001837,211768,223550,0,False,,0.002417,0.087032,3.9
-uplift,subset,skip,nim-glm-5.3-flash,nim-nemotron-3.5-lightning,6,0.8487,0.8487,1.0,0.7663,0.5147,0.9444,0.0,0.0,0.001848,0.001903,82835,203037,0,True,,0.00076,0.087792,6.4
-confirm,full,skip,nim-glm-5.3-flash,skip,23,0.8812,0.8812,1.0,0.8093,0.7949,0.9855,0.0082,0.0,0.001826,0.001815,187139,235541,0,True,,0.007078,0.09487,8.6
+health,-,,flash-lite-3.5,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,flash-2.5,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,flash-3-preview,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,flash-3.6,,,,,,,,,,,,,,,1,,upstream_timeout: step health: every model in the chain timed out,,0.000481,
+health,-,,flash-3.5,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,gpt-oss-20b,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,gpt-oss-120b,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,nim-glm-5.3-flash,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,nim-minimax-m3.1-flash,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,nim-nemotron-3.5-super,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,nim-nemotron-3.5-lightning,,,,,,,,,,,,,,,0,,ok,,0.000481,
+health,-,,nim-kimi-k3.1-pro,,,,,,,,,,,,,,,0,,ok,,0.000481,
+baseline,full,nim-kimi-k3.1-pro,nim-kimi-k3.1-pro,nim-kimi-k3.1-pro,23,0.888,0.888,1.0,0.8278,0.9044,0.9565,0.0,0.0012,0.045839,0.045831,213405,302623,0,True,,0.0,0.000481,3.9
+screen,subset,skip,nim-nemotron-3.5-lightning,skip,6,0.7245,0.7245,1.0,0.6385,0.6813,0.7778,0.0769,0.1078,0.000595,0.000595,29985,56929,0,False,,0.0,0.000481,17.1
+screen,subset,skip,nim-glm-5.3-flash,skip,6,0.7987,0.7987,1.0,0.7246,0.6813,0.8611,0.0339,0.0,0.00187,0.00187,106936,131393,0,False,,0.0,0.000481,0.4
+screen,subset,skip,nim-minimax-m3.1-flash,skip,6,0.7848,0.7848,1.0,0.669,0.6813,0.9167,0.0,0.0,0.003902,0.003901,40892,67659,0,False,,0.0,0.000481,0.4
+screen,subset,skip,flash-2.5,skip,6,0.7209,0.7209,1.0,0.6274,0.6813,0.7778,0.04,0.0,0.005292,0.00529,5785,6885,0,False,,0.0,0.000481,0.4
+screen,subset,skip,flash-lite-3.5,skip,6,0.682,0.682,1.0,0.5718,0.6813,0.7778,0.0455,0.0,0.004946,0.004945,2931,3705,0,False,,0.0,0.000481,0.4
+screen,subset,skip,flash-3-preview,skip,6,0.7453,0.7453,1.0,0.7107,0.6813,0.6944,0.075,0.0,0.008924,0.008922,7204,8562,0,False,,0.0,0.000481,0.4
+screen,subset,skip,nim-kimi-k3.1-pro,skip,6,0.8487,0.8487,1.0,0.7663,0.6813,0.9444,0.0,0.0,0.034815,0.038819,151938,240521,0,True,,0.087226,0.087707,256.7
+screen,subset,skip,flash-3.5,skip,6,0.5867,0.704,0.8333,0.475,0.7033,0.75,0.1154,0.0,0.028697,0.028695,100911,223258,1,False,"1 errors, e.g. rate_limited: step draft: every model in the chain is rate limited (rate_limit): rate limited: [{ ""error"": { ""code"": 429",0.197224,0.284931,232.9
+uplift,subset,nim-nemotron-3.5-lightning,nim-kimi-k3.1-pro,skip,6,0.7689,0.9227,0.8333,0.7444,0.8933,0.7778,0.0179,0.0,0.031949,0.037827,171213,223349,1,False,"1 errors, e.g. upstream_error: step draft: every model in the chain failed; last error: server error 503: {""message"":""Service temporari",0.165349,0.45028,554.6
+uplift,subset,skip,nim-kimi-k3.1-pro,nim-nemotron-3.5-lightning,6,0.8487,0.8487,1.0,0.7663,0.6813,0.9444,0.0,0.0,0.034937,0.037484,155853,230429,0,True,,0.00172,0.452,11.7
+uplift,subset,nim-nemotron-3.5-lightning,nim-glm-5.3-flash,skip,6,0.7963,0.7963,1.0,0.7067,0.8278,0.8611,0.0,0.0,0.002043,0.001965,86396,106102,0,False,,0.0,0.452,1.6
+uplift,subset,skip,nim-glm-5.3-flash,nim-nemotron-3.5-lightning,6,0.7987,0.7987,1.0,0.7246,0.6813,0.8611,0.0345,0.0,0.001959,0.002027,117776,135169,0,False,,0.0,0.452,0.8
+search,subset,nim-nemotron-3.5-lightning,nim-nemotron-3.5-lightning,skip,6,0.569,0.569,1.0,0.4655,0.8278,0.5556,0.087,0.0,0.000456,0.000534,19596,39795,0,False,,0.0,0.452,7.5
+search,subset,gpt-oss-20b,nim-nemotron-3.5-lightning,skip,6,0.5551,0.5551,1.0,0.3881,0.598,0.8611,0.1364,0.0488,0.000481,0.000544,22491,62303,0,False,,0.0,0.452,37.0
+search,subset,nim-glm-5.3-flash,nim-nemotron-3.5-lightning,skip,6,0.6747,0.6747,1.0,0.606,0.8361,0.7778,0.0833,0.027,0.000575,0.000559,151378,200822,0,False,,0.0,0.452,18.5
+search,subset,nim-nemotron-3.5-lightning,nim-nemotron-3.5-lightning,nim-nemotron-3.5-lightning,6,0.519,0.519,1.0,0.4099,0.8278,0.5556,0.0909,0.0,0.000503,0.000583,20667,43602,0,False,,0.0,0.452,8.0
+confirm,full,skip,nim-glm-5.3-flash,skip,23,0.8675,0.8675,1.0,0.7984,0.8661,0.9638,0.0208,0.0023,0.001941,0.001932,109024,134145,0,True,,0.0,0.452,3.4

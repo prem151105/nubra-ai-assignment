@@ -8,11 +8,11 @@ steps:
     - nim-kimi-k3.1-pro
     - nim-minimax-m3.1-flash
     - flash-3-preview
-    - flash-2.5
-    - flash-lite-3.5
     - nim-nemotron-3.5-lightning
-    - flash-3.6
+    - flash-2.5
     - flash-3.5
+    - flash-lite-3.5
+    - flash-3.6
   verify:
     model: skip
 meets_quality_bar: true
@@ -22,47 +22,42 @@ evaluation:
   model_draft: nim-glm-5.3-flash
   model_verify: skip
   n_scenarios: 23
-  quality: 0.8812
-  quality_answered: 0.8812
-  context_recall: 0.7949
+  quality: 0.8675
+  quality_answered: 0.8675
+  context_recall: 0.8661
   availability: 1.0
-  accuracy: 0.8093
-  citation_recall: 0.9855
-  hallucination_rate: 0.0082
-  draft_citations_dropped_rate: 0.0
-  cost_per_answer_usd: 0.001826
-  p50_latency_ms: 187139
-  p95_latency_ms: 235541
+  accuracy: 0.7984
+  citation_recall: 0.9638
+  hallucination_rate: 0.0208
+  draft_citations_dropped_rate: 0.0023
+  cost_per_answer_usd: 0.001941
+  p50_latency_ms: 109024
+  p95_latency_ms: 134145
   errors: 0
 baseline:
   model_analyze: nim-kimi-k3.1-pro
   model_draft: nim-kimi-k3.1-pro
   model_verify: nim-kimi-k3.1-pro
   n_scenarios: 23
-  quality: 0.8618
-  quality_answered: 0.8618
-  context_recall: 0.8154
+  quality: 0.888
+  quality_answered: 0.888
+  context_recall: 0.9044
   availability: 1.0
-  accuracy: 0.789
-  citation_recall: 0.942
+  accuracy: 0.8278
+  citation_recall: 0.9565
   hallucination_rate: 0.0
-  draft_citations_dropped_rate: 0.0025
-  cost_per_answer_usd: 0.044356
-  p50_latency_ms: 155337
-  p95_latency_ms: 211577
+  draft_citations_dropped_rate: 0.0012
+  cost_per_answer_usd: 0.045839
+  p50_latency_ms: 213405
+  p95_latency_ms: 302623
   errors: 0
 search:
-  evaluations_run: 13
-  combinations_total: 700
-  survived_pruning: 300
-  spent_usd: 0.0949
+  evaluations_run: 18
+  combinations_total: 968
+  survived_pruning: 913
+  spent_usd: 0.452
   budget_usd: 5.0
   stopped_reason: null
   judge: nim-nemotron-3.5-super
   unavailable_models:
-    flash-3.6: 'rate_limited: step health: every model in the chain is rate limited
-      (quota): quota exhausted (retry after 80764s): [{ "error": { "code": 429, "message":
-      "You exceeded your cu'
-    flash-3.5: 'rate_limited: step health: every model in the chain is rate limited
-      (quota): quota exhausted (retry after 80764s): [{ "error": { "code": 429, "message":
-      "You exceeded your cu'
+    flash-3.6: 'upstream_timeout: step health: every model in the chain timed out'

@@ -1,10 +1,10 @@
 """Dense (embedding) index used alongside BM25.
 
-Why: BM25 alone put only ~51% of the eval key points' source pages in front of
+Why: BM25 alone put only ~59% of the eval key points' source pages in front of
 the drafter (14 chunks). The misses were vocabulary gaps - a scenario says
 "one key shared by all users", the rule says "unique vendor client specific API
-key". A small local embedding model closes much of that gap (hybrid: 62% at the
-same 14 chunks, 79% at 28) without any API, key or network call at query time.
+key". A small local embedding model closes much of that gap (hybrid: 72% at the
+same 14 chunks, 81% at 24) without any API, key or network call at query time.
 
 The model (BAAI/bge-small-en-v1.5, 33M params, ONNX via fastembed) runs on CPU.
 Chunk vectors are computed once by ``python -m planner ingest`` and stored next

@@ -1,5 +1,0 @@
-method,set,key_points,max_14,avg_chunks_14,max_20,avg_chunks_20,max_24,avg_chunks_24,max_28,avg_chunks_28
-bm25,scenarios,81,0.593,14.6,0.617,18.2,0.63,20.4,0.63,20.7
-bm25,heldout,23,0.783,13.9,0.826,18.9,0.826,21.0,0.826,21.2
-hybrid,scenarios,81,0.716,15.3,0.802,21.3,0.815,24.6,0.815,27.3
-hybrid,heldout,23,0.87,14.8,0.913,21.0,0.913,24.4,0.913,28.5
