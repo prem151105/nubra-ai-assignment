@@ -7,6 +7,9 @@ conflict.
 
 ![architecture](docs/figures/architecture.png)
 
+**System design:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, request path, gateway, adapters,
+failure handling and the design decisions behind them.
+
 * **Any model, by config only.** OpenAI-compatible (`api: openai`: OpenAI, Gemini, Groq, OpenRouter, vLLM, Ollama...)
   and Anthropic Messages (`api: anthropic`) models are entries in [`config/models.yaml`](config/models.yaml).
 * **`optimize`** picks the cheapest model per pipeline step that meets a quality bar, under a hard spending cap,
@@ -22,7 +25,7 @@ conflict.
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env              # put GEMINI_API_KEY / GROQ_API_KEY / NVIDIA_API_KEY in it (never commit it)
+cp .env.example .env              # put your keys in it (never commit it); read by both commands below
 python -m planner serve           # http://localhost:8000
 ```
 
@@ -67,9 +70,11 @@ Errors are always `{"error": {"type", "message"}}` (plus `"usage"` with the mone
 | 502 | `upstream_error` | every model in the chain failed |
 | 503 | `service_unavailable` | no model in a step's chain has its API key set; the message names the variables |
 | 404 / 405 | `not_found` / `method_not_allowed` | unknown path or wrong HTTP method |
-| 504 | `upstream_timeout` | every model in the chain timed out |
+| 504 | `upstream_timeout` | every model in the chain timed out, or the request passed `PLANNER_REQUEST_TIMEOUT_S` |
 
-`GET /v1/usage` returns process-wide spend and token totals; `GET /health` is the liveness check.
+`GET /v1/models` lists the configured models (without keys) and the model chain per step; `GET /v1/usage` returns
+process-wide spend and token totals; `GET /health` is the liveness check. Every response carries an `X-Request-ID`
+(send your own to correlate), and every log line for a request includes it.
 
 ---
 
@@ -92,6 +97,27 @@ Each entry in `config/models.yaml`:
 Add, remove or swap models by editing this file, then re-run `optimize`. Models whose key variable is unset are
 skipped (the next model in the fallback chain is used). No code changes are needed for a new provider.
 
+**Any provider, any key.** The variable named in `api_key_env` is what you put in `.env`; the name is yours to
+choose. Give a list to use spare keys: a key that is rejected or out of quota is replaced by the next one, and when a
+model has no working key left the step falls back to the next model in its chain.
+
+```yaml
+- id: claude-haiku                       # Anthropic Messages API
+  api: anthropic
+  base_url: https://api.anthropic.com/v1
+  api_key_env: [ANTHROPIC_KEY_1, ANTHROPIC_KEY_2]
+  model: <model name>
+  price_per_million_tokens: {input: 1.0, output: 5.0}
+  limits: {requests_per_minute: 50, tokens_per_minute: 50000, max_concurrent: 8}   # max_concurrent optional
+- id: local-llama                        # Ollama, vLLM, LM Studio...: OpenAI-compatible, no key
+  api: openai
+  base_url: http://localhost:11434/v1     # from Docker: http://host.docker.internal:11434/v1
+  api_key_env: ""
+  model: llama3.1
+  price_per_million_tokens: {input: 0, output: 0}
+  limits: {requests_per_minute: 600, tokens_per_minute: 1000000}
+```
+
 **Replacing every model works too.** Until `optimize` has run on the new list, names in the old `selected.yaml` that no
 longer exist are ignored with a warning, and the cheapest configured model is used. A model without a price or limits
 is refused at startup, because it would slip past the cost caps. With Docker, `config/` is mounted: edit `models.yaml`,
@@ -106,6 +132,8 @@ Environment (see [`.env.example`](.env.example)):
 | `PLANNER_MAX_RETRIES` | `3` | attempts per model before falling back |
 | `PLANNER_BACKOFF_BASE_S` | `1.0` | exponential backoff base (jittered; `Retry-After` honoured) |
 | `PLANNER_MAX_CONCURRENCY` | `64` | pipelines run at once; RPM/TPM limits apply per model |
+| `PLANNER_REQUEST_TIMEOUT_S` | `600` | wall-time ceiling for one request; then 504, reservations released |
+| `AS_OF_DATE` | today | answer with the rules in force on this date |
 | `PLANNER_MODELS_FILE` / `PLANNER_SELECTED_FILE` | `config/models.yaml` / `config/selected.yaml` | |
 
 ---
@@ -248,7 +276,7 @@ per-request costs and the ledger agree to $10^-5.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 45 tests, offline (fake LLM transport), ~15 s
+pytest -q tests                     # 56 tests, offline (fake LLM transport), ~20 s
 pytest -q client/tests              # client package: 10 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
@@ -282,8 +310,9 @@ timeout), `ServerError` (5xx / connection), `InvalidRequestError` (422, not retr
 ## Repository layout
 
 ```
-planner/          corpus.py retrieval.py pipeline.py verify.py prompts.py server.py optimize.py
-  llm/            providers.py (OpenAI / Anthropic over httpx) router.py limits.py errors.py
+planner/          corpus.py retrieval.py pipeline.py verify.py server.py optimize.py config.py
+  prompts/        analyze.txt draft.txt verify.txt (edit without touching code)
+  llm/            adapters.py (OpenAI-compatible / Anthropic) router.py (gateway) limits.py errors.py
   evaluation/     scorer.py runner.py
   testing/        fake_llm.py (OpenAI-compatible fake with failure injection)
 config/           models.yaml selected.yaml pipeline.yaml documents.yaml models.fake*.yaml
@@ -292,5 +321,5 @@ eval/             scenarios.jsonl build_scenarios.py
 client/           compliance_planner_client/ + tests
 scripts/          load_test.py make_figures.py
 reports/          optimize.csv, eval outputs, load test results
-docs/             writeup.pdf, figures/
+docs/             ARCHITECTURE.md, writeup.pdf, figures/
 ```

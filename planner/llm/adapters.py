@@ -1,20 +1,36 @@
-"""Thin adapters for the two wire protocols we support.
+"""Model adapters: one class per wire protocol, behind one interface.
 
-We call the HTTP APIs directly with httpx instead of using vendor SDKs so that
-retries, timeouts and fallbacks are controlled in exactly one place (the
-router) - SDKs retry silently on their own, which breaks budget and rate-limit
-accounting.
+The rest of the code never knows which provider it talks to. ``models.yaml`` names a protocol
+in ``api:``; ``ADAPTERS`` maps that name to an adapter class. An adapter only translates:
+
+* ``build_request``  - (system prompt, user prompt, limits) -> URL, headers, JSON body
+* ``parse_response`` - provider JSON -> text + input/output token counts
+
+Sending the request, timeouts and turning HTTP errors into typed ``ProviderError``s are shared
+(``ModelAdapter.complete``). Retries, fallback, rate limits and cost live in the router, in one
+place; we call the HTTP APIs with httpx rather than vendor SDKs, because SDKs retry on their own
+and would break budget and rate-limit accounting.
+
+To support a new protocol: subclass ``ModelAdapter``, implement the two methods, decorate the
+class with ``@register("name")``, and use ``api: name`` in ``models.yaml``.
 """
 from __future__ import annotations
 
 import json
+import logging
 import re
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import httpx
 
-from ..config import ModelConfig
 from .errors import ProviderError
+
+if TYPE_CHECKING:
+    from ..config import ModelConfig
+
+log = logging.getLogger("planner.adapters")
 
 
 @dataclass
@@ -23,6 +39,13 @@ class Completion:
     input_tokens: int
     output_tokens: int
     model_id: str
+
+
+@dataclass
+class Request:
+    url: str
+    headers: dict
+    payload: dict
 
 
 def _retry_after(resp: httpx.Response) -> float | None:
@@ -75,17 +98,63 @@ def _classify(resp: httpx.Response) -> ProviderError:
     return ProviderError(f"request rejected {s}: {body}", kind="client", retryable=False, status=s)
 
 
-class Provider:
+ADAPTERS: dict[str, type["ModelAdapter"]] = {}
+
+
+def register(api: str):
+    """Class decorator: make an adapter available as ``api: <name>`` in models.yaml."""
+    def deco(cls: type[ModelAdapter]) -> type[ModelAdapter]:
+        ADAPTERS[api] = cls
+        return cls
+    return deco
+
+
+class ModelAdapter(ABC):
+    """One configured model, spoken to through one protocol."""
+
     def __init__(self, cfg: ModelConfig, client: httpx.AsyncClient):
         self.cfg = cfg
         self.client = client
+        self._dead_keys: set[str] = set()  # keys rejected (401/403) or out of quota
+
+    @property
+    def api_key(self) -> str | None:
+        """The first configured key that has not failed."""
+        return next((k for k in self.cfg.api_keys if k not in self._dead_keys), None)
+
+    @abstractmethod
+    def build_request(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Request:
+        """The provider-specific HTTP request for one chat turn."""
+
+    @abstractmethod
+    def parse_response(self, data: dict) -> tuple[str, int, int]:
+        """(text, input tokens, output tokens) from the provider's JSON response."""
 
     async def complete(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Completion:
-        raise NotImplementedError
-
-    async def _post(self, url: str, headers: dict, payload: dict) -> dict:
+        while True:
+            key = self.api_key
+            req = self.build_request(system, user, max_tokens, json_mode)
+            try:
+                data = await self._post(req)
+                break
+            except ProviderError as e:
+                # A bad or exhausted key: switch to the model's next key, if it has one.
+                if e.kind in ("auth", "quota") and key is not None:
+                    self._dead_keys.add(key)
+                    if self.api_key is not None:
+                        log.warning("model %s: key %d of %d failed (%s); trying the next key", self.cfg.id,
+                                    len(self._dead_keys), len(self.cfg.api_keys), e.kind)
+                        continue
+                raise
         try:
-            resp = await self.client.post(url, headers=headers, json=payload, timeout=self.cfg.timeout_s)
+            text, in_tok, out_tok = self.parse_response(data)
+        except (KeyError, IndexError, TypeError, AttributeError) as e:
+            raise ProviderError(f"unexpected response shape: {str(data)[:200]}", kind="server", retryable=True) from e
+        return Completion(text=text, input_tokens=in_tok, output_tokens=out_tok, model_id=self.cfg.id)
+
+    async def _post(self, req: Request) -> dict:
+        try:
+            resp = await self.client.post(req.url, headers=req.headers, json=req.payload, timeout=self.cfg.timeout_s)
         except httpx.TimeoutException as e:
             raise ProviderError(f"timeout after {self.cfg.timeout_s}s", kind="timeout", retryable=True) from e
         except httpx.TransportError as e:
@@ -98,13 +167,14 @@ class Provider:
             raise ProviderError("provider returned non-JSON body", kind="server", retryable=True) from e
 
 
-class OpenAIProvider(Provider):
-    """OpenAI Chat Completions protocol (OpenAI, OpenRouter, Groq, Together, vLLM, Ollama, ...)."""
+@register("openai")
+class OpenAICompatibleAdapter(ModelAdapter):
+    """OpenAI Chat Completions: OpenAI, Gemini, Groq, OpenRouter, Together, NVIDIA NIM, vLLM, Ollama, ..."""
 
-    async def complete(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Completion:
+    def build_request(self, system, user, max_tokens, json_mode) -> Request:
         headers = {"Content-Type": "application/json"}
-        if self.cfg.api_key:
-            headers["Authorization"] = f"Bearer {self.cfg.api_key}"
+        if self.api_key:  # local servers such as Ollama need no key
+            headers["Authorization"] = f"Bearer {self.api_key}"
         payload = {
             "model": self.cfg.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -114,12 +184,10 @@ class OpenAIProvider(Provider):
         }
         if json_mode and "response_format" not in self.cfg.extra_body:
             payload["response_format"] = {"type": "json_object"}
-        data = await self._post(f"{self.cfg.base_url}/chat/completions", headers, payload)
-        try:
-            msg = data["choices"][0]["message"]
-            text = msg.get("content") or ""
-        except (KeyError, IndexError, TypeError) as e:
-            raise ProviderError(f"unexpected response shape: {str(data)[:200]}", kind="server", retryable=True) from e
+        return Request(f"{self.cfg.base_url}/chat/completions", headers, payload)
+
+    def parse_response(self, data):
+        text = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
         prompt_t = int(usage.get("prompt_tokens") or 0)
         completion_t = int(usage.get("completion_tokens") or 0)
@@ -129,18 +197,16 @@ class OpenAIProvider(Provider):
         total_t = int(usage.get("total_tokens") or 0)
         reasoning_t = int(((usage.get("completion_tokens_details") or {}).get("reasoning_tokens")) or 0)
         output_t = max(completion_t, total_t - prompt_t, completion_t + reasoning_t if reasoning_t > completion_t else 0)
-        return Completion(text=text, input_tokens=prompt_t, output_tokens=output_t, model_id=self.cfg.id)
+        return text, prompt_t, output_t
 
 
-class AnthropicProvider(Provider):
-    """Anthropic Messages API."""
+@register("anthropic")
+class AnthropicAdapter(ModelAdapter):
+    """Anthropic Messages API: the system prompt is a top-level field, the key goes in x-api-key."""
 
-    async def complete(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Completion:
-        headers = {
-            "Content-Type": "application/json",
-            "anthropic-version": "2023-06-01",
-            "x-api-key": self.cfg.api_key or "",
-        }
+    def build_request(self, system, user, max_tokens, json_mode) -> Request:
+        base = self.cfg.base_url if self.cfg.base_url.endswith("/v1") else f"{self.cfg.base_url}/v1"
+        headers = {"Content-Type": "application/json", "anthropic-version": "2023-06-01", "x-api-key": self.api_key or ""}
         payload = {
             "model": self.cfg.model,
             "system": system,
@@ -149,16 +215,14 @@ class AnthropicProvider(Provider):
             "temperature": 0,
             **self.cfg.extra_body,
         }
-        data = await self._post(f"{self.cfg.base_url}/messages", headers, payload)
+        # No JSON mode in this API: the prompt asks for JSON and the router validates it.
+        return Request(f"{base}/messages", headers, payload)
+
+    def parse_response(self, data):
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         usage = data.get("usage") or {}
-        return Completion(
-            text=text,
-            input_tokens=int(usage.get("input_tokens") or 0),
-            output_tokens=int(usage.get("output_tokens") or 0),
-            model_id=self.cfg.id,
-        )
+        return text, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)
 
 
-def make_provider(cfg: ModelConfig, client: httpx.AsyncClient) -> Provider:
-    return {"openai": OpenAIProvider, "anthropic": AnthropicProvider}[cfg.api](cfg, client)
+def make_adapter(cfg: ModelConfig, client: httpx.AsyncClient) -> ModelAdapter:
+    return ADAPTERS[cfg.api](cfg, client)

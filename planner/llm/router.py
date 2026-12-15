@@ -34,7 +34,7 @@ from ..config import ModelConfig
 from .errors import (BudgetExceeded, ConfigError, ProviderError, RateLimited, ServiceUnavailable, UpstreamError,
                      UpstreamTimeout)
 from .limits import CallRecord, CostLedger, RateLimiter, RequestBudget, UsageTracker, estimate_tokens
-from .providers import Completion, Provider, make_provider
+from .adapters import Completion, ModelAdapter, make_adapter
 
 log = logging.getLogger("planner.router")
 
@@ -139,9 +139,10 @@ class Router:
             transport=transport,
             limits=httpx.Limits(max_connections=max_connections, max_keepalive_connections=max_connections),
         )
-        self.providers: dict[str, Provider] = {mid: make_provider(cfg, self.client) for mid, cfg in models.items()}
+        self.adapters: dict[str, ModelAdapter] = {mid: make_adapter(cfg, self.client) for mid, cfg in models.items()}
         self.limiters = {mid: RateLimiter(cfg.limits) for mid, cfg in models.items()}
         self.breakers = {mid: CircuitBreaker() for mid in models}
+        self.slots = {mid: asyncio.Semaphore(cfg.limits.max_concurrent) for mid, cfg in models.items() if cfg.limits.max_concurrent}
         # Callbacks invoked with every CallRecord (used by the optimizer to learn token profiles).
         self.listeners: list = []
 
@@ -180,14 +181,18 @@ class Router:
             raise ConfigError(f"no models configured for step {step!r}")
         last: ProviderError | None = None
         usable, open_circuit, missing_keys = [], [], []
+        budget_error: BudgetExceeded | None = None
         for model_id in chain:
             cfg = self.models.get(model_id)
             if cfg is None:
                 usage.note(f"{step}: unknown model {model_id}")
-            elif cfg.api_key is None and cfg.api_key_env:
-                usage.note(f"{step}: skipped {model_id} ({cfg.api_key_env} not set)")
-                last = ProviderError(f"{cfg.api_key_env} not set", kind="auth", retryable=False)
-                missing_keys.append(cfg.api_key_env)
+            elif cfg.needs_key and self.adapters[model_id].api_key is None:
+                envs = " / ".join(cfg.key_envs)
+                state = "not set" if not cfg.api_keys else "rejected or out of quota"
+                usage.note(f"{step}: skipped {model_id} ({envs} {state})")
+                last = ProviderError(f"{envs} {state}", kind="auth", retryable=False)
+                if not cfg.api_keys:
+                    missing_keys.extend(cfg.key_envs)
             elif self.breakers[model_id].is_open():
                 usage.note(f"{step}: skipped {model_id} (circuit open)")
                 open_circuit.append(model_id)
@@ -217,13 +222,19 @@ class Router:
             try:
                 return await self._call_model(step, cfg, system, user, mt, json_mode, budget, usage, validate, key,
                                               max_retries or self.max_retries)
-            except BudgetExceeded:
-                raise
+            except BudgetExceeded as e:
+                # This model's worst case does not fit what is left; nothing was spent. A cheaper
+                # model further down the chain may still fit.
+                budget_error = e
+                usage.note(f"{step}: skipped {model_id} ({e})")
+                continue
             except ProviderError as e:
                 last = e
                 usage.note(f"{step}: {model_id} failed ({e.kind}): {str(e)[:160]}")
                 log.warning("step=%s model=%s failed kind=%s; trying next model", step, model_id, e.kind)
                 continue
+        if budget_error is not None and (last is None or last.kind == "auth"):
+            raise budget_error
         if last is None:
             raise UpstreamError(f"step {step}: no usable model (all circuits open or unknown)")
         if last.kind in ("rate_limit", "quota"):
@@ -245,7 +256,12 @@ class Router:
                 ticket = await self.limiters[cfg.id].acquire(est_in + max_tokens)
                 t_call = time.perf_counter()
                 breaker.started()
-                comp = await self.providers[cfg.id].complete(system, user, max_tokens, json_mode)
+                slot = self.slots.get(cfg.id)
+                if slot is None:
+                    comp = await self.adapters[cfg.id].complete(system, user, max_tokens, json_mode)
+                else:
+                    async with slot:
+                        comp = await self.adapters[cfg.id].complete(system, user, max_tokens, json_mode)
                 in_tok = comp.input_tokens or est_in
                 out_tok = comp.output_tokens or estimate_tokens(comp.text)
                 cost = cfg.price.cost(in_tok, out_tok)
@@ -276,7 +292,9 @@ class Router:
                     # Daily quota gone: stop sending this model traffic until it resets (max 1h, then re-probe).
                     breaker.open_for(min(e.retry_after or 600.0, 3600.0))
                 last = e
-                if not e.retryable or attempt == max_retries or breaker.is_open():
+                # A timed-out provider rarely answers on a second try within the same minutes,
+                # and each try costs a full timeout: move to the next model instead.
+                if not e.retryable or e.kind == "timeout" or attempt == max_retries or breaker.is_open():
                     raise
                 delay = min(self.backoff_max_s, self.backoff_base_s * 2 ** (attempt - 1))
                 if e.retry_after:

@@ -8,6 +8,8 @@ services:
     environment:
       PLANNER_TOTAL_BUDGET_USD: ${PLANNER_TOTAL_BUDGET_USD:-5}
       PLANNER_MAX_COST_PER_REQUEST_USD: ${PLANNER_MAX_COST_PER_REQUEST_USD:-0.05}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach a model served on the host (e.g. Ollama) on Linux too
     volumes:
       - ./config:/app/config    # edit models.yaml without rebuilding; optimize writes selected.yaml here
       - ./eval:/app/eval

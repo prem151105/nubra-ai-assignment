@@ -5,8 +5,10 @@ Run:  uvicorn planner.server:app --host 0.0.0.0 --port 8000
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import os
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -14,12 +16,27 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .llm.errors import BudgetExceeded, PlannerError
+from .llm.errors import BudgetExceeded, PlannerError, UpstreamTimeout
 from .runtime import Runtime, build_runtime
 from .schemas import PlanRequest, PlanResponse
 
 log = logging.getLogger("planner.server")
-logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+# Every log line written while a request is being handled carries its ID, so one request can be
+# followed through retrieval, each model call, retries and fallbacks.
+request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+
+
+class _RequestIdFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.request_id = request_id.get()
+        return True
+
+
+_handler = logging.StreamHandler()
+_handler.addFilter(_RequestIdFilter())
+_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(request_id)s] %(name)s: %(message)s"))
+logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), handlers=[_handler])
 
 
 def _error(status: int, type_: str, message: str, headers: dict | None = None) -> JSONResponse:
@@ -46,6 +63,9 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
     # Bound concurrent pipelines; beyond this requests queue instead of piling onto providers.
     max_inflight = int(os.environ.get("PLANNER_MAX_CONCURRENCY", "64"))
     gate = asyncio.Semaphore(max_inflight)
+    # Hard ceiling on one request's wall time, whatever providers do (hung connections, long
+    # fallback chains). Cancelling releases its budget reservations.
+    deadline_s = float(os.environ.get("PLANNER_REQUEST_TIMEOUT_S", "600"))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -55,6 +75,17 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
         await state["rt"].aclose()
 
     app = FastAPI(title="Compliance Planner", version="1.0.0", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def add_request_id(request: Request, call_next):
+        rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        token = request_id.set(rid)
+        try:
+            response = await call_next(request)
+        finally:
+            request_id.reset(token)
+        response.headers["X-Request-ID"] = rid
+        return response
 
     @app.exception_handler(PlannerError)
     async def planner_error(_: Request, exc: PlannerError):
@@ -86,19 +117,35 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
     async def healthz():
         return {"status": "ok"}
 
+    @app.get("/v1/models")
+    async def models():
+        """Configured models (no keys) and the model chain used for each step."""
+        rt = state["rt"]
+        return {
+            "models": [{"id": m.id, "api": m.api, "model": m.model, "key_set": bool(m.api_keys) or not m.needs_key,
+                        "price_per_million_tokens": {"input": m.price.input, "output": m.price.output},
+                        "limits": {"requests_per_minute": m.limits.requests_per_minute,
+                                   "tokens_per_minute": m.limits.tokens_per_minute}}
+                       for m in rt.pipeline.models.values()],
+            "steps": {step: sel.chain if sel.model != "skip" else [] for step, sel in rt.pipeline.selection.items()},
+        }
+
     @app.get("/v1/usage")
     async def usage():
         """Process-wide spend and token totals (exact under concurrency)."""
         return state["rt"].ledger.snapshot()
 
-    @app.post("/v1/plan", response_model=PlanResponse, responses={402: {}, 422: {}, 429: {}, 502: {}, 504: {}})
+    @app.post("/v1/plan", response_model=PlanResponse, responses={402: {}, 422: {}, 429: {}, 502: {}, 503: {}, 504: {}})
     async def plan(req: PlanRequest):
         rt = state["rt"]
         cap = req.max_cost_usd
         if rt.default_request_cap is not None:
             cap = min(cap, rt.default_request_cap) if cap is not None else rt.default_request_cap
         async with gate:
-            result = await rt.pipeline.run(req.scenario, max_cost_usd=cap)
+            try:
+                result = await asyncio.wait_for(rt.pipeline.run(req.scenario, max_cost_usd=cap), deadline_s)
+            except asyncio.TimeoutError:
+                raise UpstreamTimeout(f"no answer within PLANNER_REQUEST_TIMEOUT_S={deadline_s:.0f}s") from None
         a = result.answer
         return {
             "plan": _name_relied_on(a),

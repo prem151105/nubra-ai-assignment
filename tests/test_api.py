@@ -81,6 +81,23 @@ def test_missing_keys_is_503_naming_them(tmp_path, monkeypatch):
     assert fake.stats["requests"] == 0
 
 
+def test_request_id_header_and_models_endpoint():
+    with TestClient(make_app(FakeLLM(latency_ms=1))) as client:
+        r = client.get("/v1/models", headers={"X-Request-ID": "abc123"})
+        assert r.status_code == 200 and r.headers["x-request-id"] == "abc123"
+        body = r.json()
+        assert body["models"] and "api_key" not in str(body).lower().replace("key_set", "")
+        assert set(body["steps"]) == {"analyze", "draft", "verify"}
+
+
+def test_request_deadline_is_a_clean_504(monkeypatch):
+    monkeypatch.setenv("PLANNER_REQUEST_TIMEOUT_S", "0.2")
+    with TestClient(make_app(FakeLLM(latency_ms=2000))) as client:
+        r = client.post("/v1/plan", json={"scenario": "A broker wants to offer API trading to retail clients."})
+        assert r.status_code == 504 and r.json()["error"]["type"] == "upstream_timeout"
+        assert client.get("/v1/usage").json()["reserved_usd"] == 0  # cancelled calls released their reservations
+
+
 def test_unknown_path_and_wrong_method_use_the_error_shape():
     with TestClient(make_app(FakeLLM(latency_ms=1))) as client:
         r = client.get("/v1/nothing")

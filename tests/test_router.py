@@ -67,7 +67,7 @@ def test_timeout_then_fallback(two_models):
     t, calls = scripted({"a": [(200, "hang", None)], "b": [(200, OK, None)]})
     r = Router(two_models, CostLedger(), max_retries=2, backoff_base_s=0.001, transport=t)
     comp, _ = run(r)
-    assert comp.model_id == "b" and calls["a"] == 2
+    assert comp.model_id == "b" and calls["a"] == 1  # a timeout is not retried on the same model
 
 
 def test_all_fail_raises_typed_errors(two_models):

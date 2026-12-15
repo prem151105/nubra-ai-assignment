@@ -23,6 +23,27 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("planner.config")
 
+
+def load_env_file(path: Path | None = None) -> None:
+    """Read KEY=value lines from .env (repo root) into the environment, never overriding
+    variables that are already set. Docker Compose passes .env itself; this makes the
+    same file work for `python -m planner ...` outside Docker."""
+    path = path or Path(os.environ.get("PLANNER_ENV_FILE", ROOT / ".env"))
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.removeprefix("export ").strip()
+        value = value.split(" #", 1)[0].strip().strip('"').strip("'")
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+
+
+load_env_file()
+
 # Pipeline steps that call an LLM. "retrieve" is deterministic and has no model.
 LLM_STEPS = ("analyze", "draft", "verify")
 # Steps that may be switched off entirely (the optimizer treats "skip" as a model choice).
@@ -48,6 +69,8 @@ class Price:
 class Limits:
     requests_per_minute: int = 60
     tokens_per_minute: int = 100_000
+    # Optional: calls in flight at once. Some free tiers reject bursts well below their RPM.
+    max_concurrent: int | None = None
 
 
 @dataclass(frozen=True)
@@ -55,7 +78,7 @@ class ModelConfig:
     id: str
     api: str  # "openai" | "anthropic"
     base_url: str
-    api_key_env: str
+    api_key_env: str  # one env var name; see api_key_envs for spares
     model: str
     price: Price
     limits: Limits
@@ -66,22 +89,41 @@ class ModelConfig:
     # Steps this model may be used for (analyze / draft / verify / judge). Empty = all.
     # E.g. a model whose context or TPM limit cannot hold the ~6k-token draft prompt.
     roles: tuple[str, ...] = ()
+    # api_key_env may list several variables; a key that is rejected or out of quota is
+    # replaced by the next one before the router falls back to another model.
+    api_key_envs: tuple[str, ...] = ()
 
     def can(self, role: str) -> bool:
         return not self.roles or role in self.roles
 
     @property
+    def key_envs(self) -> tuple[str, ...]:
+        return self.api_key_envs or ((self.api_key_env,) if self.api_key_env else ())
+
+    @property
+    def api_keys(self) -> list[str]:
+        """Keys that are set, in configured order. Empty for a keyless endpoint (e.g. local Ollama)."""
+        return [os.environ[e] for e in self.key_envs if os.environ.get(e)]
+
+    @property
+    def needs_key(self) -> bool:
+        return bool(self.key_envs)
+
+    @property
     def api_key(self) -> str | None:
-        return os.environ.get(self.api_key_env)
+        keys = self.api_keys
+        return keys[0] if keys else None
 
 
 def _parse_model(raw: dict[str, Any]) -> ModelConfig:
     missing = [k for k in ("id", "api", "base_url", "api_key_env", "model") if k not in raw]
     if missing:
         raise ValueError(f"model entry {raw.get('id', raw)!r} is missing {missing}")
+    from .llm.adapters import ADAPTERS  # here, not at import time: adapters import config types
+
     api = str(raw["api"]).lower()
-    if api not in ("openai", "anthropic"):
-        raise ValueError(f"model {raw['id']}: api must be 'openai' or 'anthropic', got {api!r}")
+    if api not in ADAPTERS:
+        raise ValueError(f"model {raw['id']}: api must be one of {sorted(ADAPTERS)}, got {api!r}")
     # No defaults here: a model without a price would look free and slip past every cost cap.
     p = raw.get("price_per_million_tokens") or {}
     lim = raw.get("limits") or {}
@@ -89,18 +131,22 @@ def _parse_model(raw: dict[str, Any]) -> ModelConfig:
     missing += [f"limits.{k}" for k in ("requests_per_minute", "tokens_per_minute") if lim.get(k) is None]
     if missing:
         raise ValueError(f"model {raw['id']}: missing {missing}")
-    if min(float(p["input"]), float(p["output"])) < 0 or min(int(v) for v in lim.values()) <= 0:
+    if min(float(p["input"]), float(p["output"])) < 0 or min(int(v) for v in lim.values() if v is not None) <= 0:
         raise ValueError(f"model {raw['id']}: prices must be >= 0 and limits > 0")
+    envs = raw["api_key_env"]
+    envs = [str(e) for e in envs] if isinstance(envs, list) else ([str(envs)] if envs else [])
     return ModelConfig(
         id=str(raw["id"]),
         api=api,
         base_url=str(raw["base_url"]).rstrip("/"),
-        api_key_env=str(raw["api_key_env"]),
+        api_key_env=envs[0] if envs else "",
+        api_key_envs=tuple(envs),
         model=str(raw["model"]),
         price=Price(float(p["input"]), float(p["output"])),
         limits=Limits(
             int(lim["requests_per_minute"]),
             int(lim["tokens_per_minute"]),
+            int(lim["max_concurrent"]) if lim.get("max_concurrent") else None,
         ),
         timeout_s=float(raw.get("timeout_s", 60.0)),
         max_output_tokens=int(raw.get("max_output_tokens", 4096)),

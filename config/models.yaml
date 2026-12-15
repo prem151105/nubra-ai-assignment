@@ -4,7 +4,9 @@
 #                      OpenRouter, Groq, Together, vLLM, Ollama, ...)
 #   api: anthropic  -> Anthropic Messages API
 #
-# Keys are never stored here: api_key_env names the environment variable to read.
+# Keys are never stored here: api_key_env names the environment variable to read. It may be a
+# list ([KEY_A, KEY_B]): a key that is rejected or out of quota is replaced by the next one.
+# Optional limits.max_concurrent caps calls in flight (NVIDIA's free tier rejects bursts).
 # Prices are USD per 1M tokens (list prices, Dec 2026; Gemini 3.6 Flash intro price until 31 Dec 2026). For "thinking" models the
 # reasoning tokens are billed as output; the client counts them (see providers.py).
 # After changing this file, run `python -m planner optimize ...` to re-select models.
@@ -84,7 +86,7 @@ models:
     api_key_env: NVIDIA_API_KEY
     model: z-ai/glm-5.3-flash
     price_per_million_tokens: {input: 0.105, output: 0.34}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
     timeout_s: 240
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
@@ -95,7 +97,7 @@ models:
     api_key_env: NVIDIA_API_KEY
     model: minimaxai/minimax-m3.1-flash
     price_per_million_tokens: {input: 0.15, output: 0.60}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
     timeout_s: 120
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
@@ -107,7 +109,7 @@ models:
     api_key_env: NVIDIA_API_KEY
     model: nvidia/nemotron-3.5-super-vl-120b-a12b
     price_per_million_tokens: {input: 0.15, output: 0.47}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
     timeout_s: 120
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
@@ -118,7 +120,7 @@ models:
     api_key_env: NVIDIA_API_KEY
     model: nvidia/nemotron-3.5-lightning-30b-a3b
     price_per_million_tokens: {input: 0.025, output: 0.10}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
     timeout_s: 120
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
@@ -129,7 +131,7 @@ models:
     api_key_env: NVIDIA_API_KEY
     model: moonshotai/kimi-k3.1-pro
     price_per_million_tokens: {input: 0.253, output: 8.10}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
     timeout_s: 240
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
