@@ -260,6 +260,11 @@ test predates a correction of ten wrong page notes in the eval set
 41/60 OK with 66 provider rate-limit violations (token bucket) to 60/60 OK and 0 violations (sliding-window log);
 per-request costs and the ledger agree to $10^-5.
 
+**Real providers** ([`reports/load_real_providers.json`](reports/load_real_providers.json), 15 Dec, NVIDIA's GLM
+partly down): the brief's 3 scenarios gave 2 answers via fallback models and 1 clean 504 at the request deadline;
+25 parallel requests gave 0 provider 429s, 10 answers and 15 clean 504s, with no reservation left. Before the fixes
+of that day the same runs hung for 10+ minutes or returned misleading 402s (see the write-up, section 6).
+
 ### Research this design draws on
 
 - Cormack, Clarke & Büttcher (2009), *Reciprocal Rank Fusion*: fusing BM25 and dense rankings.

@@ -1,0 +1,113 @@
+{
+ "brief": [
+  {
+   "status": 504,
+   "s": 600.6,
+   "rid": "d78184a14281",
+   "error": {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   }
+  },
+  {
+   "status": 200,
+   "s": 438.4,
+   "rid": "4bbcc519493b",
+   "claims": 10,
+   "open": 2,
+   "cost": 0.000573,
+   "draft": [
+    "nim-nemotron-3.5-lightning"
+   ]
+  },
+  {
+   "status": 200,
+   "s": 547.7,
+   "rid": "3a4371e8f6c1",
+   "claims": 6,
+   "open": 0,
+   "cost": 0.007578,
+   "draft": [
+    "flash-2.5"
+   ]
+  }
+ ],
+ "load": {
+  "n": 25,
+  "status": {
+   "200": 10,
+   "504": 15
+  },
+  "p50_s": 600.4,
+  "max_s": 600.7,
+  "claims_min": 9,
+  "draft_models": [
+   "nim-glm-5.3-flash"
+  ],
+  "sum_request_cost": 0.019734,
+  "ledger_delta": 0.025713,
+  "reserved_after": 0.0,
+  "errors": [
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   },
+   {
+    "type": "upstream_timeout",
+    "message": "no answer within PLANNER_REQUEST_TIMEOUT_S=600s"
+   }
+  ]
+ }
+}
