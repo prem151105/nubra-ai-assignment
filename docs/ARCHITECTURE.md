@@ -59,7 +59,7 @@ outside `config/` names a model, a URL or a price.
 | 2 | Retrieve | no | BM25 + `bge-small` embeddings over every query, fused by reciprocal rank (k=60); superseded text weighted ×0.35 and paired with its replacement; an amended page pulls in the page that amends it | free, fast, deterministic; "rule in force wins" is data, not a prompt |
 | 3 | Draft | yes | JSON plan / not allowed / open questions, citing numbered excerpts with exact quotes | the one hard step: the only place a strong model may be needed |
 | 4 | Quote check | no | each quote fuzzy-matched on its cited page; wrong page repaired, untraceable quote dropped, uncited claim removed | code cannot invent a match: the main hallucination defence |
-| 5 | Escalate | conditional | if more than a third of citations were dropped, the next model in the chain redrafts once | cheap first, strong only when needed (FrugalGPT-style) |
+| 5 | Escalate | conditional | if more than a third of citations were dropped, or fewer than 3 cited claims are left, the next model in the chain redrafts once and the fuller answer is kept | cheap first, strong only when needed; a weak fallback cannot return a thin answer (FrugalGPT-style) |
 | 6 | Verify | optional, cheap | an LLM checks each claim against its quotes; unsupported claims move to open questions | catches real quotes used for the wrong claim |
 
 The answer then names the document it relied on wherever a newer rule replaced an older one.

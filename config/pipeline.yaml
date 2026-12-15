@@ -13,6 +13,7 @@ draft:
   # this share of citations (or nothing survives). null disables. Off while the optimizer measures
   # single models (it uses chains without fallbacks).
   escalate_if_dropped_over: 0.34
+  escalate_if_claims_below: 3     # a thin answer (e.g. from a weak fallback) is redrafted by the next model
 verify:
   max_tokens: 1500
 # A citation's quote must match the cited page at least this well (0..1, token-level).

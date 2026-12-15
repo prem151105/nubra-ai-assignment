@@ -38,3 +38,25 @@ def test_draft_escalates_when_quote_check_rejects_citations(monkeypatch):
     assert res.report.escalated.startswith("fake-medium -> fake-large")
     assert res.answer["plan"], "the escalated draft (real quotes) should survive"
     assert [c.model for c in res.usage.calls if c.step == "draft"] == ["fake-medium", "fake-large"]
+
+
+def test_thin_answer_from_a_weak_model_is_redrafted_by_the_next(monkeypatch):
+    """A valid but thin answer (one cited claim) is redrafted by the next model; the fuller answer is kept."""
+    fake = FakeLLM(latency_ms=1)
+    original = fake.handle
+
+    async def handle(body):
+        status, resp, headers = await original(body)
+        content = resp["choices"][0]["message"]["content"]
+        if body["model"] == "fake-medium" and '"plan"' in content:
+            thin = json.loads(content)
+            thin["plan"], thin["not_allowed"] = thin["plan"][:1], []
+            resp["choices"][0]["message"]["content"] = json.dumps(thin)
+        return status, resp, headers
+
+    fake.handle = handle
+    rt = build_runtime(transport=fake.transport())
+    res = asyncio.run(rt.pipeline.run("A broker wants to offer API trading to retail clients."))
+    assert res.report.escalated and "1 claims left" in res.report.escalated
+    assert [c.model for c in res.usage.calls if c.step == "draft"] == ["fake-medium", "fake-large"]
+    assert len(res.answer["plan"]) + len(res.answer["not_allowed"]) >= 3

@@ -194,9 +194,11 @@ class Pipeline:
         return out
 
     async def _maybe_escalate(self, scenario, hits, ctx, sel: StepSelection, budget, usage, draft, answer, report):
-        """Cascade (FrugalGPT-style), using a signal that costs nothing: if the deterministic
-        quote check rejected too many of the draft's citations, or nothing survived, redraft
-        once with the next model in the chain and keep the better of the two answers."""
+        """Cascade (FrugalGPT-style), using signals that cost nothing: if the deterministic quote
+        check rejected too many of the draft's citations, or too few cited claims are left (a thin
+        answer, typically from a weaker fallback model), redraft once with the next model in the
+        chain and keep the better of the two answers. This keeps answer quality from depending
+        on which model happened to be reachable."""
         limit = self.settings["draft"].get("escalate_if_dropped_over")
         if limit is None:
             return draft, answer
@@ -206,7 +208,8 @@ class Pipeline:
         total = report.citations_total
         dropped_rate = report.citations_dropped / total if total else 1.0
         n_claims = len(answer["plan"]) + len(answer["not_allowed"])
-        if not rest or (n_claims > 0 and dropped_rate <= limit):
+        min_claims = int(self.settings["draft"].get("escalate_if_claims_below") or 1)
+        if not rest or (n_claims >= min_claims and dropped_rate <= limit):
             return draft, answer
         report.escalated = f"{used[-1] if used else '?'} -> {rest[0]} (dropped {dropped_rate:.0%}, {n_claims} claims left)"
         try:

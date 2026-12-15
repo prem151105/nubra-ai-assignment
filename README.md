@@ -276,7 +276,7 @@ per-request costs and the ledger agree to $10^-5.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 56 tests, offline (fake LLM transport), ~20 s
+pytest -q tests                     # 57 tests, offline (fake LLM transport), ~20 s
 pytest -q client/tests              # client package: 10 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
