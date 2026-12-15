@@ -112,7 +112,7 @@ fix is in retrieval: hand-checked links bring in every chunk of the amending pag
 quotes from 08 p3 (accuracy 1.0). <b>Still weak:</b> s04 (registering an in-house TWAP algo) covers only a third to a half of its
 key points, and held-out h06 misses that 03 C.4 and circular 12 disagree on who is "tech-savvy".</p>
 
-<h2>6. What broke under load</h2>
+<h2>6. What broke under load, and on a reviewer's setup</h2>
 <p>Load test: 60 parallel requests against <i>simulated</i> providers that enforce 40 RPM per model.</p>
 <ul>
 <li><b>Token bucket allowed 2× RPM.</b> A full bucket plus refill let ~80 calls into one sliding minute: 66 provider
@@ -130,6 +130,17 @@ token quota ran out mid-search.</li>
 <tr class="sel"><td>After (sliding window + usage)</td><td>60</td><td>0</td><td>yes ($0.20002)</td></tr>
 <tr><td>Injected 10% 500 / 5% 429, 50 req</td><td>50</td><td>0</td><td>yes</td></tr></table>
 <figure><img src="figures/load_test.png"><figcaption>Fig. 3. Load test before and after the limiter fix.</figcaption></figure>
+<p><b>On a reviewer's setup.</b> A GitHub Actions check now runs <code>docker compose up</code> on a fresh clone with no keys
+on every push. Two bugs my local tests missed:</p>
+<ul>
+<li><b>The offline demo never worked.</b> The fake model server rejected every request: FastAPI could not resolve a type
+hint. The new check caught it on its first run; fixed, and covered by a test.</li>
+<li><b>Swapping every model crashed the service and <code>optimize</code>.</b> Found by testing the brief's "we will
+use our own models". <code>selected.yaml</code> named models no
+longer in <code>models.yaml</code>. Now they are skipped with a warning until <code>optimize</code> re-runs. A model
+without a price is refused, and a request with no keys gets a 503 naming them. The check now swaps all models, runs
+<code>optimize</code> in the container and serves its pick.</li>
+</ul>
 
 <h2>7. Next steps</h2>
 <ul>
