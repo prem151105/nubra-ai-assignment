@@ -35,6 +35,13 @@ class UpstreamError(PlannerError):
     status = 502
 
 
+class ServiceUnavailable(PlannerError):
+    """No model in a step's chain can be called at all, e.g. no API key is set."""
+
+    type = "service_unavailable"
+    status = 503
+
+
 class ConfigError(PlannerError):
     type = "configuration_error"
     status = 500

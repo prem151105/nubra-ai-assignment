@@ -5,6 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from planner.config import ROOT
 from planner.runtime import build_runtime
 from planner.server import create_app
 from planner.testing.fake_llm import FakeLLM
@@ -62,6 +63,30 @@ def test_provider_outage_is_clean_502():
         r = client.post("/v1/plan", json={"scenario": "A broker wants to offer API trading to retail clients."})
         assert r.status_code == 502
         assert r.json()["error"]["type"] == "upstream_error"
+
+
+def test_missing_keys_is_503_naming_them(tmp_path, monkeypatch):
+    """A reviewer's first request, before any key is set: a clear error, no provider call."""
+    text = (ROOT / "config" / "models.fake.yaml").read_text(encoding="utf-8").replace('api_key_env: ""', "api_key_env: REVIEWER_KEY")
+    (tmp_path / "models.yaml").write_text(text, encoding="utf-8")
+    monkeypatch.setenv("PLANNER_MODELS_FILE", str(tmp_path / "models.yaml"))
+    monkeypatch.delenv("REVIEWER_KEY", raising=False)
+    fake = FakeLLM(latency_ms=1)
+    with TestClient(make_app(fake)) as client:
+        assert client.get("/health").status_code == 200
+        r = client.post("/v1/plan", json={"scenario": "A broker wants to offer API trading to retail clients."})
+        assert r.status_code == 503, r.text
+        assert r.json()["error"]["type"] == "service_unavailable"
+        assert "REVIEWER_KEY" in r.json()["error"]["message"]
+    assert fake.stats["requests"] == 0
+
+
+def test_unknown_path_and_wrong_method_use_the_error_shape():
+    with TestClient(make_app(FakeLLM(latency_ms=1))) as client:
+        r = client.get("/v1/nothing")
+        assert r.status_code == 404 and r.json()["error"]["type"] == "not_found"
+        r = client.get("/v1/plan")
+        assert r.status_code == 405 and r.json()["error"]["type"] == "method_not_allowed"
 
 
 def test_30_parallel_requests_with_failures_exact_totals():

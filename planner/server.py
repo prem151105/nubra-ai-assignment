@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .llm.errors import BudgetExceeded, PlannerError
 from .runtime import Runtime, build_runtime
@@ -68,6 +69,12 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
     async def validation_error(_: Request, exc: RequestValidationError):
         msg = "; ".join(f"{'.'.join(str(x) for x in e['loc'][1:])}: {e['msg']}" for e in exc.errors())
         return _error(422, "invalid_request", msg or "invalid request body")
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_: Request, exc: StarletteHTTPException):
+        # Unknown path (404), wrong method (405), ...: same error shape as everything else.
+        types = {404: "not_found", 405: "method_not_allowed"}
+        return _error(exc.status_code, types.get(exc.status_code, "invalid_request"), str(exc.detail), exc.headers)
 
     @app.exception_handler(Exception)
     async def unhandled(_: Request, exc: Exception):

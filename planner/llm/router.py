@@ -31,7 +31,8 @@ from pathlib import Path
 import httpx
 
 from ..config import ModelConfig
-from .errors import BudgetExceeded, ConfigError, ProviderError, RateLimited, UpstreamError, UpstreamTimeout
+from .errors import (BudgetExceeded, ConfigError, ProviderError, RateLimited, ServiceUnavailable, UpstreamError,
+                     UpstreamTimeout)
 from .limits import CallRecord, CostLedger, RateLimiter, RequestBudget, UsageTracker, estimate_tokens
 from .providers import Completion, Provider, make_provider
 
@@ -178,7 +179,7 @@ class Router:
         if not chain:
             raise ConfigError(f"no models configured for step {step!r}")
         last: ProviderError | None = None
-        usable, open_circuit = [], []
+        usable, open_circuit, missing_keys = [], [], []
         for model_id in chain:
             cfg = self.models.get(model_id)
             if cfg is None:
@@ -186,11 +187,16 @@ class Router:
             elif cfg.api_key is None and cfg.api_key_env:
                 usage.note(f"{step}: skipped {model_id} ({cfg.api_key_env} not set)")
                 last = ProviderError(f"{cfg.api_key_env} not set", kind="auth", retryable=False)
+                missing_keys.append(cfg.api_key_env)
             elif self.breakers[model_id].is_open():
                 usage.note(f"{step}: skipped {model_id} (circuit open)")
                 open_circuit.append(model_id)
             else:
                 usable.append(model_id)
+        if not usable and not open_circuit and missing_keys:
+            keys = ", ".join(dict.fromkeys(missing_keys))
+            raise ServiceUnavailable(f"step {step}: no model can be called; set at least one of these environment "
+                                     f"variables (e.g. in .env): {keys}")
         if not usable and open_circuit:
             # Every circuit is open. Rather than fail without trying, probe the model whose
             # circuit closes soonest (half-open): if the provider has recovered, we succeed.

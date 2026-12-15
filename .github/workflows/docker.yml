@@ -19,6 +19,13 @@ jobs:
         run: docker compose up --build -d --wait --wait-timeout 120 planner
       - name: Health check
         run: curl -fsS http://localhost:8000/health
+      - name: Without keys, a plan request says which keys to set
+        run: |
+          code=$(curl -sS -o nokey.json -w '%{http_code}' http://localhost:8000/v1/plan \
+            -H 'content-type: application/json' -d '{"scenario": "A broker wants to offer API trading to retail clients."}')
+          cat nokey.json
+          test "$code" = 503
+          grep -q NVIDIA_API_KEY nokey.json
       - name: A bad request gets a typed error
         run: |
           code=$(curl -sS -o body.json -w '%{http_code}' http://localhost:8000/v1/plan \

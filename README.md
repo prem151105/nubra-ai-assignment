@@ -65,6 +65,8 @@ Errors are always `{"error": {"type", "message"}}` (plus `"usage"` with the mone
 | 402 | `budget_exceeded` | the next call would cross the request cap or the process budget; refused **before** spending |
 | 429 | `rate_limited` | every model in the step's chain is rate limited / out of quota (`Retry-After` set) |
 | 502 | `upstream_error` | every model in the chain failed |
+| 503 | `service_unavailable` | no model in a step's chain has its API key set; the message names the variables |
+| 404 / 405 | `not_found` / `method_not_allowed` | unknown path or wrong HTTP method |
 | 504 | `upstream_timeout` | every model in the chain timed out |
 
 `GET /v1/usage` returns process-wide spend and token totals; `GET /health` is the liveness check.
@@ -246,7 +248,7 @@ per-request costs and the ledger agree to $10^-5.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 43 tests, offline (fake LLM transport), ~15 s
+pytest -q tests                     # 45 tests, offline (fake LLM transport), ~15 s
 pytest -q client/tests              # client package: 10 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
