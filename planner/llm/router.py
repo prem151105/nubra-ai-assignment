@@ -142,7 +142,9 @@ class Router:
         self.adapters: dict[str, ModelAdapter] = {mid: make_adapter(cfg, self.client) for mid, cfg in models.items()}
         self.limiters = {mid: RateLimiter(cfg.limits) for mid, cfg in models.items()}
         self.breakers = {mid: CircuitBreaker() for mid in models}
-        self.slots = {mid: asyncio.Semaphore(cfg.limits.max_concurrent) for mid, cfg in models.items() if cfg.limits.max_concurrent}
+        # max_concurrent is per key (per account): a model with three keys gets three times the slots.
+        self.slots = {mid: asyncio.Semaphore(cfg.limits.max_concurrent * max(1, len(cfg.api_keys)))
+                      for mid, cfg in models.items() if cfg.limits.max_concurrent}
         # Callbacks invoked with every CallRecord (used by the optimizer to learn token profiles).
         self.listeners: list = []
 

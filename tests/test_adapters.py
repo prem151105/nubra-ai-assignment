@@ -147,3 +147,32 @@ def test_env_file_fills_missing_variables_only(tmp_path, monkeypatch):
     import os
     assert os.environ["NEW_KEY"] == "abc" and os.environ["SET_KEY"] == "from-shell" and "EMPTY" not in os.environ
     monkeypatch.delenv("NEW_KEY")
+
+
+def test_several_keys_share_the_load_and_a_rate_limited_key_hands_over(monkeypatch):
+    """Keys of several accounts: calls rotate across them; a 429 on one key moves the call to the next."""
+    for i in (1, 2, 3):
+        monkeypatch.setenv(f"K{i}", f"key{i}")
+    used = []
+
+    async def handler(request):
+        key = request.headers["authorization"].split()[-1]
+        used.append(key)
+        if key == "key2":
+            return httpx.Response(429, json={"error": "rate limited"})
+        return httpx.Response(200, json=OK)
+
+    a = OpenAICompatibleAdapter(make_model("a", key_envs=("K1", "K2", "K3")),
+                                httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    for _ in range(4):
+        complete(a)
+    assert {"key1", "key3"} <= set(used)                    # load spread over the accounts
+    assert all(u != "key2" or used[i + 1] != "key2" for i, u in enumerate(used[:-1]))  # 429 -> next key, same call
+    assert "key2" in used and len([u for u in used if u != "key2"]) == 4
+
+
+def test_max_concurrent_counts_per_key(monkeypatch):
+    for i in (1, 2, 3):
+        monkeypatch.setenv(f"K{i}", f"key{i}")
+    r = Router({"a": make_model("a", key_envs=("K1", "K2", "K3"), max_concurrent=4)}, CostLedger())
+    assert r.slots["a"]._value == 12

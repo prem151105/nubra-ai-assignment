@@ -116,18 +116,33 @@ class ModelAdapter(ABC):
         self.cfg = cfg
         self.client = client
         self._dead_keys: set[str] = set()  # keys rejected (401/403) or out of quota
+        self._turn = -1  # round-robin position over the live keys (first call uses the first key)
         # Optional request fields this model has rejected; learned from its 400 errors (see relax).
         self.dropped: set[str] = set()
         self.max_tokens_field = "max_tokens"
 
     @property
+    def live_keys(self) -> list[str]:
+        return [k for k in self.cfg.api_keys if k not in self._dead_keys]
+
+    @property
     def api_key(self) -> str | None:
-        """The first configured key that has not failed."""
-        return next((k for k in self.cfg.api_keys if k not in self._dead_keys), None)
+        """The first configured key that has not failed (None: none set, or all failed)."""
+        keys = self.live_keys
+        return keys[0] if keys else None
+
+    def _next_key(self, tried: set[str]) -> str | None:
+        """Round-robin over live keys not yet tried for this call. Several keys (e.g. several
+        accounts of one provider) share the load, so each account's limits apply to its share."""
+        keys = [k for k in self.live_keys if k not in tried]
+        if not keys:
+            return None
+        self._turn += 1
+        return keys[self._turn % len(keys)]
 
     @abstractmethod
-    def build_request(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Request:
-        """The provider-specific HTTP request for one chat turn."""
+    def build_request(self, system: str, user: str, max_tokens: int, json_mode: bool, key: str | None = None) -> Request:
+        """The provider-specific HTTP request for one chat turn, authenticated with ``key``."""
 
     @abstractmethod
     def parse_response(self, data: dict) -> tuple[str, int, int]:
@@ -154,14 +169,22 @@ class ModelAdapter(ABC):
         return payload
 
     async def complete(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Completion:
-        relaxed = 0
+        relaxed, tried = 0, set()
+        key = self._next_key(tried)
         while True:
-            key = self.api_key
-            req = self.build_request(system, user, max_tokens, json_mode)
+            req = self.build_request(system, user, max_tokens, json_mode, key)
             try:
                 data = await self._post(req)
                 break
             except ProviderError as e:
+                # Rate limited on this key: the same call goes to the next key at once, if any.
+                if e.kind == "rate_limit" and key is not None:
+                    tried.add(key)
+                    nxt = self._next_key(tried)
+                    if nxt is not None:
+                        log.info("model %s: key rate limited; trying another key", self.cfg.id)
+                        key = nxt
+                        continue
                 if e.status == 400 and relaxed < 3 and self.relax(str(e), req.payload):
                     relaxed += 1
                     log.warning("model %s rejected a request field; retrying without it (%s)", self.cfg.id,
@@ -170,9 +193,12 @@ class ModelAdapter(ABC):
                 # A bad or exhausted key: switch to the model's next key, if it has one.
                 if e.kind in ("auth", "quota") and key is not None:
                     self._dead_keys.add(key)
-                    if self.api_key is not None:
+                    tried.add(key)
+                    nxt = self._next_key(tried)
+                    if nxt is not None:
                         log.warning("model %s: key %d of %d failed (%s); trying the next key", self.cfg.id,
                                     len(self._dead_keys), len(self.cfg.api_keys), e.kind)
+                        key = nxt
                         continue
                 raise
         try:
@@ -200,10 +226,11 @@ class ModelAdapter(ABC):
 class OpenAICompatibleAdapter(ModelAdapter):
     """OpenAI Chat Completions: OpenAI, Gemini, Groq, OpenRouter, Together, NVIDIA NIM, vLLM, Ollama, ..."""
 
-    def build_request(self, system, user, max_tokens, json_mode) -> Request:
+    def build_request(self, system, user, max_tokens, json_mode, key=None) -> Request:
         headers = {"Content-Type": "application/json"}
-        if self.api_key:  # local servers such as Ollama need no key
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        key = key or self.api_key
+        if key:  # local servers such as Ollama need no key
+            headers["Authorization"] = f"Bearer {key}"
         payload = {
             "model": self.cfg.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -233,9 +260,9 @@ class OpenAICompatibleAdapter(ModelAdapter):
 class AnthropicAdapter(ModelAdapter):
     """Anthropic Messages API: the system prompt is a top-level field, the key goes in x-api-key."""
 
-    def build_request(self, system, user, max_tokens, json_mode) -> Request:
+    def build_request(self, system, user, max_tokens, json_mode, key=None) -> Request:
         base = self.cfg.base_url if self.cfg.base_url.endswith("/v1") else f"{self.cfg.base_url}/v1"
-        headers = {"Content-Type": "application/json", "anthropic-version": "2023-06-01", "x-api-key": self.api_key or ""}
+        headers = {"Content-Type": "application/json", "anthropic-version": "2023-06-01", "x-api-key": key or self.api_key or ""}
         payload = {
             "model": self.cfg.model,
             "system": system,

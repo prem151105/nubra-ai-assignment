@@ -289,7 +289,7 @@ of that day the same runs hung for 10+ minutes or returned misleading 402s (see 
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 64 tests, offline (fake LLM transport), ~25 s
+pytest -q tests                     # 65 tests, offline (fake LLM transport), ~25 s
 pytest -q client/tests              # client package: 11 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
