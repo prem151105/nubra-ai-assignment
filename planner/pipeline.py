@@ -321,7 +321,8 @@ class Pipeline:
 
         used = []
         for step in ("analyze", "draft", "verify"):
-            models = [c.model for c in usage.calls if c.step == step]
+            # The model that produced an answer, not a cancelled or timed-out call charged afterwards.
+            models = [c.model for c in usage.calls if c.step == step and c.output_tokens > 0]
             if models:
                 used.append({"step": step, "model": models[-1]})
         return PipelineResult(

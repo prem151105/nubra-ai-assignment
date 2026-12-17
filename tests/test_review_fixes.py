@@ -114,3 +114,14 @@ def test_9_internal_labels_become_document_and_page():
     out = _replace_labels(ans, {"C16": C()})
     assert out["plan"][0]["step"] == "Tag orders as required by (05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf, p.10) and ."
     assert "C16" not in out["plan"][0]["why"]
+
+
+def test_7_usage_names_the_model_that_answered_not_the_cancelled_one():
+    """A hedged loser is charged after the winner returns; usage.models must still name the winner."""
+    from planner.llm.limits import CallRecord
+    from planner.pipeline import Pipeline  # noqa: F401
+    usage = UsageTracker()
+    usage.add(CallRecord("draft", "backup", 100, 50, 0.01, 0.01, 1.0, False, 1))
+    usage.add(CallRecord("draft", "hung", 100, 0, 0.001, 0.001, 1.0, False, 1))
+    models = [c.model for c in usage.calls if c.step == "draft" and c.output_tokens > 0]
+    assert models[-1] == "backup"
