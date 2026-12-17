@@ -1,0 +1,74 @@
+# Written by `python -m planner optimize`. Edit by hand only to pin a model.
+steps:
+  analyze:
+    model: skip
+  draft:
+    model: nim-qwen4-35b
+    fallbacks:
+    - nim-kimi-k3.1-pro
+    - nim-glm-5.3-flash
+    - nim-minimax-m3.1-flash
+    - nim-nemotron-3.5-lightning
+    - flash-lite-3.5
+    - flash-2.5
+    - flash-3-preview
+    - flash-3.6
+    - flash-3.5
+  verify:
+    model: skip
+meets_quality_bar: true
+min_quality: 0.8
+evaluation:
+  model_analyze: skip
+  model_draft: nim-qwen4-35b
+  model_verify: skip
+  n_scenarios: 23
+  quality: 0.9125
+  quality_answered: 0.9125
+  context_recall: 0.9314
+  availability: 1.0
+  accuracy: 0.858
+  citation_recall: 1.0
+  hallucination_rate: 0.0103
+  draft_citations_dropped_rate: 0.0
+  cost_per_answer_usd: 0.000918
+  p50_latency_ms: 37778
+  p95_latency_ms: 59579
+  errors: 0
+baseline:
+  model_analyze: nim-kimi-k3.1-pro
+  model_draft: nim-kimi-k3.1-pro
+  model_verify: nim-kimi-k3.1-pro
+  n_scenarios: 23
+  quality: 0.1239
+  quality_answered: 0.95
+  context_recall: 1.0
+  availability: 0.1304
+  accuracy: 0.1196
+  citation_recall: 0.1304
+  hallucination_rate: 0.3922
+  draft_citations_dropped_rate: 0.0
+  cost_per_answer_usd: 0.039702
+  p50_latency_ms: 307356
+  p95_latency_ms: 325859
+  errors: 20
+search:
+  evaluations_run: 11
+  combinations_total: 320
+  survived_pruning: 192
+  spent_usd: 0.5872
+  budget_usd: 5.0
+  stopped_reason: null
+  skipped_for_budget: 0
+  judge: nim-nemotron-3.5-super
+  unavailable_models:
+    flash-lite-3.5: 'service_unavailable: step health: no model can be called; set
+      at least one of these environment variables (e.g. in .env): GEMINI_API_KEY'
+    flash-2.5: 'service_unavailable: step health: no model can be called; set at least
+      one of these environment variables (e.g. in .env): GEMINI_API_KEY'
+    flash-3-preview: 'service_unavailable: step health: no model can be called; set
+      at least one of these environment variables (e.g. in .env): GEMINI_API_KEY'
+    flash-3.6: 'service_unavailable: step health: no model can be called; set at least
+      one of these environment variables (e.g. in .env): GEMINI_API_KEY'
+    flash-3.5: 'service_unavailable: step health: no model can be called; set at least
+      one of these environment variables (e.g. in .env): GEMINI_API_KEY'
