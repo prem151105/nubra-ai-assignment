@@ -4,7 +4,7 @@ retrieval:
   max_chunks: 24            # chunks sent to the drafter after fusion
   superseded_weight: 0.35   # score multiplier for superseded documents (kept for history, ranked low)
   guidance_weight: 0.8      # score multiplier for non-binding FAQ text
-  expansion_chunks: 8       # extra chunks from config/query_expansion.yaml topics, added after max_chunks
+  expansion_chunks: 16       # extra chunks from config/query_expansion.yaml topics, added after max_chunks
 analyze:
   max_tokens: 600
   max_queries: 6

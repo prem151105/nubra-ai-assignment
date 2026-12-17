@@ -215,5 +215,18 @@ def retrieve(retriever, scenario: str, queries: list[str], expansion, k: int, si
     if not topics or extra <= 0:
         return hits
     seen = {h.chunk.id for h in hits}
-    more = [h for h in retriever.multi_search(topics, k, size) if h.chunk.id not in seen][:extra]
+    more = []
+    # First the best match of each topic query (a specific phrase like "criteria for empanelment of algo
+    # provider" should bring its own page), then the fused ranking of all topic queries.
+    for q in topics:
+        best = next((h for h in retriever.multi_search([q], k, 3) if h.chunk.id not in seen), None)
+        if best is not None and len(more) < extra:
+            more.append(best)
+            seen.add(best.chunk.id)
+    for h in retriever.multi_search(topics, k, size):
+        if len(more) >= extra:
+            break
+        if h.chunk.id not in seen:
+            more.append(h)
+            seen.add(h.chunk.id)
     return hits + more

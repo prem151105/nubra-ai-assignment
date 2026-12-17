@@ -1,0 +1,194 @@
+INFO:     Started server process [27564]
+INFO:     Waiting for application startup.
+2026-12-17 16:06:32,313 INFO planner.server: planner ready: 1157 chunks, budget=None
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8500 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60801 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60808 - "GET /v1/usage HTTP/1.1" 200 OK
+2026-12-17 16:07:20,444 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60811 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:07:39,850 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:08:26,406 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60812 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:08:36,330 INFO planner.router: step=draft hedging: nim-qwen4-35b slow or failed, starting nim-minimax-m3.1-flash
+2026-12-17 16:08:58,695 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:60808 - "POST /v1/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60808 - "GET /v1/usage HTTP/1.1" 200 OK
+2026-12-17 16:09:01,872 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:01,874 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:01,876 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:01,879 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:01,931 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:01,937 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:01,945 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:01,946 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:01,958 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:01,966 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,001 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,010 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,019 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,019 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,075 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,219 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,220 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,235 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,236 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,260 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,261 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,281 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,282 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,287 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,288 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,312 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,314 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,337 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,339 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,374 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,515 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,516 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,575 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,576 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,644 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,687 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,696 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:02,720 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:02,730 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 16:09:17,101 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:17,134 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:17,137 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:17,326 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:17,610 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:17,612 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:17,658 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:17,673 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:17,681 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:17,682 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:18,151 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:18,152 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:18,187 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:18,188 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:18,204 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:18,205 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:27,690 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51979 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:29,873 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:09:30,014 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51978 - "POST /v1/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51980 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:31,001 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51977 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:32,834 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:32,858 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:32,934 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:33,182 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:33,421 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:33,450 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:34,125 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,126 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:34,238 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,239 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:34,294 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,295 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:34,343 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,344 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,346 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:34,348 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=rate_limit; trying next model
+2026-12-17 16:09:34,349 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:09:34,656 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,657 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:34,705 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,706 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:09:34,754 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:09:34,755 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=rate_limit; trying next model
+2026-12-17 16:09:34,755 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:09:45,504 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51976 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:47,138 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:09:49,313 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:49,314 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=server; trying next model
+2026-12-17 16:09:49,315 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:09:49,673 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:09:49,714 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=server; trying next model
+2026-12-17 16:09:49,714 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:09:50,025 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:09:50,104 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51982 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:51,258 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51972 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:51,533 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:09:52,567 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:09:53,958 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51973 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:09:55,974 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:10:01,817 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51975 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:02,539 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51995 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:06,956 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51984 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:10,431 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51993 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:12,971 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:10:18,245 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51983 - "POST /v1/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51987 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:31,898 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51990 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:36,279 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51974 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:10:38,958 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:10:39,103 WARNING planner.router: step=draft model=nim-qwen4-35b failed kind=bad_output; trying next model
+2026-12-17 16:10:39,103 INFO planner.router: step=draft hedging: nim-qwen4-35b slow or failed, starting nim-minimax-m3.1-flash
+2026-12-17 16:10:41,752 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:10:41,757 WARNING planner.router: step=draft model=nim-qwen4-35b failed kind=bad_output; trying next model
+2026-12-17 16:10:41,757 INFO planner.router: step=draft hedging: nim-qwen4-35b slow or failed, starting nim-minimax-m3.1-flash
+2026-12-17 16:10:44,864 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:10:46,165 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51988 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:11:01,520 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:11:01,525 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:11:01,977 INFO planner.router: step=draft hedging: nim-kimi-k3.1-pro slow or failed, starting nim-nemotron-3.5-lightning
+2026-12-17 16:11:08,447 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:11:18,169 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51986 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:11:33,235 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:11:33,238 WARNING planner.router: step=draft model=nim-nemotron-3.5-lightning failed kind=bad_output; trying next model
+2026-12-17 16:11:41,037 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:11:49,367 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:12:32,018 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:12:33,954 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:12:34,147 WARNING planner.router: step=draft model=nim-nemotron-3.5-lightning failed kind=bad_output; trying next model
+2026-12-17 16:12:36,137 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:12:36,342 WARNING planner.router: step=draft model=nim-nemotron-3.5-lightning failed kind=bad_output; trying next model
+2026-12-17 16:12:39,115 WARNING planner.router: step=draft model=nim-minimax-m3.1-flash failed kind=timeout; trying next model
+2026-12-17 16:12:52,103 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:12:54,452 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:13:08,025 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:13:09,052 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 16:13:09,053 INFO planner.adapters: model nim-kimi-k3.1-pro: key rate limited; trying another key
+2026-12-17 16:13:10,320 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:13:17,502 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51994 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:13:24,289 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:13:24,291 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=server; trying next model
+2026-12-17 16:13:26,381 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:13:26,382 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=server; trying next model
+2026-12-17 16:13:34,145 WARNING planner.router: step=draft model=nim-kimi-k3.1-pro failed kind=timeout; trying next model
+2026-12-17 16:13:56,035 WARNING planner.router: step=draft model=nim-glm-5.3-flash failed kind=timeout; trying next model
+INFO:     127.0.0.1:51985 - "POST /v1/plan HTTP/1.1" 504 Gateway Timeout
+2026-12-17 16:14:10,271 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:14:30,024 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51981 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:15:06,506 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:15:06,729 WARNING planner.router: step=draft model=nim-nemotron-3.5-lightning failed kind=bad_output; trying next model
+2026-12-17 16:15:27,804 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51992 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:16:34,169 WARNING planner.router: step=draft model=nim-glm-5.3-flash failed kind=timeout; trying next model
+2026-12-17 16:16:36,356 WARNING planner.router: step=draft model=nim-glm-5.3-flash failed kind=timeout; trying next model
+2026-12-17 16:17:13,388 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51989 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:17:40,188 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51991 - "POST /v1/plan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60808 - "POST /v1/plan HTTP/1.1" 504 Gateway Timeout
+INFO:     127.0.0.1:60808 - "GET /v1/usage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60808 - "GET /v1/models HTTP/1.1" 200 OK

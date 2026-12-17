@@ -24,6 +24,7 @@ SIZES = (14, 20, 24, 28)
 
 
 EXPANSION = [] if "--no-expansion" in sys.argv else load_query_expansion()
+EXTRA = int(__import__("planner.config", fromlist=["x"]).load_pipeline_settings()["retrieval"].get("expansion_chunks", 0))
 
 
 def queries(scenario: str) -> list[str]:
@@ -34,7 +35,7 @@ def recall(corpus, retriever, scenarios, k, size) -> tuple[float, int, float]:
     hit = tot = chunks = 0
     for s in scenarios:
         # Same retrieval as the service: scenario queries, then up to 8 topic chunks on top.
-        hits = retrieve(retriever, s["scenario"], queries(s["scenario"]), EXPANSION, k, size, 8)
+        hits = retrieve(retriever, s["scenario"], queries(s["scenario"]), EXPANSION, k, size, EXTRA)
         chunks += len(hits)
         pages = {(h.chunk.document[:2], h.chunk.page) for h in hits}
         for kp in s["key_points"]:

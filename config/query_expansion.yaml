@@ -23,6 +23,7 @@ topics:
     when: 'hidden|black.?box|logic is not disclosed|secret|proprietary strateg|research analyst|\bRA\b'
     queries:
       - black box algo provider registered as research analyst
+      - criteria for empanelment of algo provider constitution of applicant parameters background infrastructure systems
       - maintain research report for each black box algo
       - white box algo logic disclosed replicable
       - change in algo logic fresh registration
@@ -39,6 +40,7 @@ topics:
     when: 'no sebi registration|unregistered|not registered|fintech|vendor|third.?party|platform|app\b'
     queries:
       - algo provider empanelment criteria exchange
+      - criteria for empanelment of algo provider constitution of applicant parameters background infrastructure systems
       - trading members shall deal only with empanelled algo providers
       - algo provider acts as agent of the broker
 
