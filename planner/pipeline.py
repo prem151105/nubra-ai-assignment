@@ -21,7 +21,7 @@ from .llm.errors import BudgetExceeded, InvalidRequest, PlannerError
 from .llm.limits import RequestBudget, UsageTracker
 from .llm.router import Router
 from .prompts import ANALYZE_SYSTEM, DRAFT_SYSTEM, VERIFY_SYSTEM
-from .retrieval import Hit, Retriever
+from .retrieval import Hit, Retriever, load_query_expansion, retrieve, scenario_queries
 from .verify import VerificationReport, check_quote
 
 
@@ -78,6 +78,27 @@ def order_for_context(hits: list[Hit]) -> list[Hit]:
     return [h for g in front + back for h in sorted(g, key=lambda h: (h.chunk.page, h.chunk.id))]
 
 
+_LABEL = re.compile(r"\[?\b(C\d{1,3})\b\]?")
+
+
+def _replace_labels(answer: dict, refmap: dict) -> dict:
+    """Models sometimes write the excerpt labels ("C16") into the text. The user cannot look those up:
+    replace each with the document and page it stands for, and drop labels that match nothing."""
+    def sub(text: str) -> str:
+        def one(m: re.Match) -> str:
+            c = refmap.get(m.group(1).upper())
+            return f"({c.document}, p.{c.page})" if c else ""
+        return re.sub(r"\s{2,}", " ", _LABEL.sub(one, text)).strip()
+
+    for kind, fields in (("plan", ("step", "why")), ("not_allowed", ("what", "alternative")),
+                         ("open_questions", ("question", "why_unclear"))):
+        for item in answer[kind]:
+            for f in fields:
+                if isinstance(item.get(f), str):
+                    item[f] = sub(item[f])
+    return answer
+
+
 class Pipeline:
     def __init__(self, corpus: Corpus, router: Router, models: dict[str, ModelConfig], selection: dict[str, StepSelection], settings: dict | None = None):
         self.corpus = corpus
@@ -87,13 +108,14 @@ class Pipeline:
         self.settings = settings or load_pipeline_settings()
         r = self.settings["retrieval"]
         self.retriever = Retriever(corpus, r["superseded_weight"], r["guidance_weight"])
+        self.expansion = load_query_expansion()
 
     # ---------------- steps ----------------
 
     async def _analyze(self, scenario: str, sel: StepSelection, budget, usage) -> list[str]:
-        base = [scenario]
-        # Cheap deterministic sub-queries: each sentence of the scenario on its own.
-        base += [s for s in re.split(r"(?<=[.?!])\s+", scenario) if len(s.split()) >= 4][:4]
+        # Deterministic queries: the scenario and its sentences. Topic queries from
+        # config/query_expansion.yaml are added at retrieval time (see retrieval.retrieve).
+        base = scenario_queries(scenario)
         if sel.model == SKIP:
             return base
         cfg = self.settings["analyze"]
@@ -129,11 +151,11 @@ class Pipeline:
     async def _draft(self, scenario: str, hits: list[Hit], sel: StepSelection, budget, usage,
                      context: tuple[str, dict] | None = None) -> tuple[dict, dict]:
         context, refmap = context or self._context(hits)
-        user = f"Scenario:\n{scenario}\n\nSource excerpts:\n\n{context}\n\nReturn the JSON answer."
+        user = f"Today is {self.corpus.as_of}.\n\nScenario:\n{scenario}\n\nSource excerpts:\n\n{context}\n\nReturn the JSON answer."
         comp = await self.router.call(
             step="draft", chain=sel.chain, system=DRAFT_SYSTEM, user=user,
             max_tokens=self.settings["draft"]["max_tokens"], json_mode=True, budget=budget, usage=usage,
-            validate=_validate_draft,
+            validate=_validate_draft, hedge_after_s=self.settings["draft"].get("hedge_after_s"),
         )
         return parse_json(comp.text), refmap
 
@@ -187,11 +209,12 @@ class Pipeline:
                 out["open_questions"].append({"question": str(q["question"]), "why_unclear": str(q.get("why_unclear", ""))})
         for r in draft.get("documents_relied_on", []) or []:
             if isinstance(r, dict) and r.get("document"):
-                out["documents_relied_on"].append(
-                    {"document": self.corpus.resolve_document(str(r["document"])) or str(r["document"]),
-                     "instead_of": str(r.get("instead_of", "")), "reason": str(r.get("reason", ""))}
-                )
-        return out
+                doc = self.corpus.resolve_document(str(r["document"]))
+                old = self.corpus.resolve_document(str(r.get("instead_of", ""))) if r.get("instead_of") else ""
+                if doc is None or old is None:
+                    continue  # never show a file name that is not one of the 16 documents
+                out["documents_relied_on"].append({"document": doc, "instead_of": old or "", "reason": str(r.get("reason", ""))})
+        return _replace_labels(out, refmap)
 
     async def _maybe_escalate(self, scenario, hits, ctx, sel: StepSelection, budget, usage, draft, answer, report):
         """Cascade (FrugalGPT-style), using signals that cost nothing: if the deterministic quote
@@ -268,19 +291,21 @@ class Pipeline:
 
     # ---------------- entry point ----------------
 
-    async def run(self, scenario: str, *, max_cost_usd: float | None = None, selection: dict[str, StepSelection] | None = None) -> PipelineResult:
+    async def run(self, scenario: str, *, max_cost_usd: float | None = None, selection: dict[str, StepSelection] | None = None,
+                  usage: UsageTracker | None = None) -> PipelineResult:
         if not scenario or len(scenario.strip()) < 10:
             raise InvalidRequest("scenario must be at least 10 characters")
         sel = selection or self.selection
         budget = RequestBudget(cap=max_cost_usd)
-        usage = UsageTracker()
+        usage = usage if usage is not None else UsageTracker()  # the server passes one in to report spend on timeout
         report = VerificationReport()
         t0 = time.perf_counter()
 
         try:
             queries = await self._analyze(scenario, sel["analyze"], budget, usage)
             r = self.settings["retrieval"]
-            hits = await asyncio.to_thread(self.retriever.multi_search, queries, r["top_k_per_query"], r["max_chunks"])
+            hits = await asyncio.to_thread(retrieve, self.retriever, scenario, queries, self.expansion,
+                                           r["top_k_per_query"], r["max_chunks"], int(r.get("expansion_chunks", 0)))
             ctx = self._context(hits)
             draft, refmap = await self._draft(scenario, hits, sel["draft"], budget, usage, ctx)
             answer = await asyncio.to_thread(self._check_citations, draft, refmap, report)

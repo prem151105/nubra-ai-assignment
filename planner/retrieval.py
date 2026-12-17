@@ -175,3 +175,45 @@ class Retriever:
             if c.document == document and s > best_s:
                 best, best_s = c, s
         return best
+
+
+def load_query_expansion(path=None) -> list[tuple["re.Pattern", list[str]]]:
+    """Topics from config/query_expansion.yaml: (trigger regex, queries)."""
+    import re as _re
+
+    import yaml
+
+    from .config import ROOT, _env_path
+    path = path or _env_path("PLANNER_QUERY_EXPANSION_FILE", ROOT / "config" / "query_expansion.yaml")
+    if not path.exists():
+        return []
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return [(_re.compile(t["when"], _re.I), [str(q) for q in t.get("queries", [])])
+            for t in (data.get("topics") or {}).values()]
+
+
+def scenario_queries(scenario: str, expansion=()) -> list[str]:
+    """The scenario and its sentences (the queries that decide the main context)."""
+    import re as _re
+    return [scenario] + [s for s in _re.split(r"(?<=[.?!])\s+", scenario) if len(s.split()) >= 4][:4]
+
+
+def topic_queries(scenario: str, expansion) -> list[str]:
+    """Regulatory phrasings of every topic the scenario touches (config/query_expansion.yaml)."""
+    out: list[str] = []
+    for pattern, extra in expansion:
+        if pattern.search(scenario):
+            out += [q for q in extra if q not in out]
+    return out
+
+
+def retrieve(retriever, scenario: str, queries: list[str], expansion, k: int, size: int, extra: int) -> list:
+    """Main context from the scenario's own queries; then up to ``extra`` chunks from topic queries,
+    added on top so they can never push out what the scenario itself found."""
+    hits = retriever.multi_search(queries, k, size)
+    topics = topic_queries(scenario, expansion)
+    if not topics or extra <= 0:
+        return hits
+    seen = {h.chunk.id for h in hits}
+    more = [h for h in retriever.multi_search(topics, k, size) if h.chunk.id not in seen][:extra]
+    return hits + more

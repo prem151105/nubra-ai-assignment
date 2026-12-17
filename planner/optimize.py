@@ -109,7 +109,7 @@ class Optimizer:
     def __init__(self, rt: Runtime, models: dict[str, ModelConfig], scenarios: list[dict], *, min_quality: float,
                  budget_usd: float, judge: list[str], subset_size: int = 6, concurrency: int = 4,
                  tolerance: float = 0.03, slack: float = 0.05, baseline: bool | tuple[str, str, str] = True,
-                 report_path: Path, selected_path: Path, max_cost_per_answer: float | None = 0.25):
+                 report_path: Path, selected_path: Path, max_cost_per_answer: float | None = 0.50):
         self.rt = rt
         self.all_models = models
         self.models = dict(models)  # narrowed to healthy models by the health check
@@ -130,6 +130,7 @@ class Optimizer:
         self.results: dict[tuple, dict[str, ComboResult]] = {}
         self.unhealthy: dict[str, str] = {}
         self.stopped_reason: str | None = None
+        self.budget_skips = 0
         self._call_log: list[tuple[str, str, int, int]] = []
 
     # ---------------- helpers ----------------
@@ -202,8 +203,13 @@ class Optimizer:
             return None
         projected = len(scenarios) * (self.est_cost(combo) + self.est_judge_cost()) * 1.3
         if projected > self.remaining():
-            self.stopped_reason = f"budget: projected ${projected:.3f} for {'/'.join(combo)} exceeds remaining ${self.remaining():.3f}"
-            log.info(self.stopped_reason)
+            # Skip this one, keep searching: a cheaper combination may still fit. (Stopping here let
+            # one costly model end the search before the cheap candidates were confirmed.)
+            note = f"skipped: projected ${projected:.3f} exceeds remaining ${self.remaining():.3f}"
+            log.info("%s %s", "/".join(combo), note)
+            self.budget_skips += 1
+            self._row(phase, eval_set, {"model_analyze": combo[0], "model_draft": combo[1], "model_verify": combo[2],
+                                        "n_scenarios": len(scenarios), "note": note})
             return None
         spent_before, t0, n_before = self.rt.ledger.spent, time.perf_counter(), len(self._call_log)
         try:
@@ -249,10 +255,6 @@ class Optimizer:
             self.stopped_reason = "no healthy models" if not self.models else "judge model unavailable"
             return self.finish(None)
 
-        if self.baseline:
-            base = self.baseline if isinstance(self.baseline, tuple) else (self.by_price[-1],) * 3
-            self.baseline_combo = base
-            await self.run_combo(base, "baseline", self.scenarios)
 
         # Screen drafters, cheapest first.
         q0: dict[str, float] = {}
@@ -300,7 +302,7 @@ class Optimizer:
             if misses.get(combo[1], 0) >= MAX_MISSES:
                 continue
             if self.stopped_reason and self.stopped_reason.startswith("budget"):
-                break
+                break  # the ledger itself refused a call: the budget is spent
             sub = await self.run_combo(combo, "search", self.subset)
             if sub is not None and sub.quality_answered + self.slack < self.min_quality:
                 misses[combo[1]] = misses.get(combo[1], 0) + 1
@@ -312,13 +314,22 @@ class Optimizer:
             if full is not None and full.quality >= self.min_quality and full.errors == 0:
                 best = combo
                 break
+        # The "before optimisation" reference runs last, and only if it still fits: it is the most
+        # expensive evaluation and must never crowd out the search itself.
+        if self.baseline:
+            base = self.baseline if isinstance(self.baseline, tuple) else (self.by_price[-1],) * 3
+            self.baseline_combo = base
+            await self.run_combo(base, "baseline", self.scenarios)
         return self.finish(best)
 
     def finish(self, best) -> dict:
         full = {k: v["full"] for k, v in self.results.items() if "full" in v}
         meets = best is not None
         if best is None and full:
-            best = max(full, key=lambda k: (full[k].errors == 0, full[k].quality))
+            passing = [k for k in full if full[k].quality >= self.min_quality and full[k].errors == 0]
+            best = (min(passing, key=lambda k: full[k].cost_per_answer) if passing
+                    else max(full, key=lambda k: (full[k].errors == 0, full[k].quality)))
+            meets = bool(passing)
         if best is None:
             subs = {k: v["subset"] for k, v in self.results.items() if "subset" in v}
             best = max(subs, key=lambda k: subs[k].quality_answered) if subs else (SKIP, (self.by_price or list(self.all_models))[0], SKIP)
@@ -355,7 +366,7 @@ class Optimizer:
                 "evaluations_run": sum(1 for r in self.rows if r["phase"] not in ("health",)),
                 **getattr(self, "search_stats", {}),
                 "spent_usd": round(self.rt.ledger.spent, 4), "budget_usd": self.budget_usd,
-                "stopped_reason": self.stopped_reason, "judge": self.judge[0] if self.judge else None,
+                "stopped_reason": self.stopped_reason, "skipped_for_budget": self.budget_skips, "judge": self.judge[0] if self.judge else None,
                 "unavailable_models": self.unhealthy,
             },
         }

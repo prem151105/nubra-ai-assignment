@@ -4,6 +4,7 @@ retrieval:
   max_chunks: 24            # chunks sent to the drafter after fusion
   superseded_weight: 0.35   # score multiplier for superseded documents (kept for history, ranked low)
   guidance_weight: 0.8      # score multiplier for non-binding FAQ text
+  expansion_chunks: 8       # extra chunks from config/query_expansion.yaml topics, added after max_chunks
 analyze:
   max_tokens: 600
   max_queries: 6
@@ -14,6 +15,9 @@ draft:
   # single models (it uses chains without fallbacks).
   escalate_if_dropped_over: 0.34
   escalate_if_claims_below: 3     # a thin answer (e.g. from a weak fallback) is redrafted by the next model
+  # Hedged request: if the drafter has not answered after this many seconds, the next model in the
+  # chain starts in parallel and the first valid answer wins. A hung provider costs this much, not minutes.
+  hedge_after_s: 120
 verify:
   max_tokens: 1500
 # A citation's quote must match the cited page at least this well (0..1, token-level).

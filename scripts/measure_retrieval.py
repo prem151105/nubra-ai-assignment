@@ -18,19 +18,23 @@ sys.path.insert(0, str(ROOT))
 from planner.config import load_pipeline_settings  # noqa: E402
 from planner.corpus import Corpus  # noqa: E402
 from planner.evaluation.scorer import key_point_sources  # noqa: E402
-from planner.retrieval import Retriever  # noqa: E402
+from planner.retrieval import Retriever, load_query_expansion, retrieve, scenario_queries  # noqa: E402
 
 SIZES = (14, 20, 24, 28)
 
 
+EXPANSION = [] if "--no-expansion" in sys.argv else load_query_expansion()
+
+
 def queries(scenario: str) -> list[str]:
-    return [scenario] + [s for s in re.split(r"(?<=[.?!])\s+", scenario) if len(s.split()) >= 4][:4]
+    return scenario_queries(scenario)
 
 
 def recall(corpus, retriever, scenarios, k, size) -> tuple[float, int, float]:
     hit = tot = chunks = 0
     for s in scenarios:
-        hits = retriever.multi_search(queries(s["scenario"]), k, size)
+        # Same retrieval as the service: scenario queries, then up to 8 topic chunks on top.
+        hits = retrieve(retriever, s["scenario"], queries(s["scenario"]), EXPANSION, k, size, 8)
         chunks += len(hits)
         pages = {(h.chunk.document[:2], h.chunk.page) for h in hits}
         for kp in s["key_points"]:
@@ -45,6 +49,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv")
     ap.add_argument("--eval-dir", default=str(ROOT / "eval"))
+    ap.add_argument("--no-expansion", action="store_true", help="scenario text only (the old behaviour)")
     args = ap.parse_args()
     corpus = Corpus()
     r = load_pipeline_settings()["retrieval"]

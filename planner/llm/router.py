@@ -174,6 +174,7 @@ class Router:
         usage: UsageTracker,
         validate=None,
         max_retries: int | None = None,
+        hedge_after_s: float | None = None,
     ) -> Completion:
         """``validate(text)`` may raise ValueError to reject an unusable answer (e.g. bad JSON);
         that counts as a retryable failure of that model."""
@@ -181,7 +182,6 @@ class Router:
             raise ConfigError(f"no models configured for step {step!r}")
         last: ProviderError | None = None
         usable, open_circuit, missing_keys = [], [], []
-        budget_error: BudgetExceeded | None = None
         for model_id in chain:
             cfg = self.models.get(model_id)
             if cfg is None:
@@ -207,6 +207,54 @@ class Router:
             # circuit closes soonest (half-open): if the provider has recovered, we succeed.
             usable = [min(open_circuit, key=lambda m: self.breakers[m].open_until)]
             usage.note(f"{step}: all circuits open; probing {usable[0]}")
+        usable = self._by_free_capacity(usable, usage, step)
+        args = (step, system, user, max_tokens, json_mode, budget, usage, validate, max_retries, last)
+        if not hedge_after_s or len(usable) < 2:
+            return await self._run_chain(usable, *args)
+        return await self._hedged(usable, hedge_after_s, args)
+
+    def _by_free_capacity(self, usable: list[str], usage: UsageTracker, step: str) -> list[str]:
+        """Spill-over: when a model's concurrency slots are all taken, models further down the
+        chain that have room go first, so a burst is spread over the chain's real capacity
+        instead of queueing behind one model. Order within each group is unchanged."""
+        full = [m for m in usable if m in self.slots and self.slots[m].locked()]
+        if not full or len(full) == len(usable):
+            return usable
+        usage.note(f"{step}: {', '.join(full)} at max_concurrent; spilling over")
+        return [m for m in usable if m not in full] + full
+
+    async def _hedged(self, usable: list[str], hedge_after_s: float, args) -> Completion:
+        """Hedged request: if the first model has not answered after ``hedge_after_s``, the rest of
+        the chain starts in parallel and the first valid answer wins; the other call is cancelled
+        (its prompt cost is still charged). A hung provider therefore costs seconds, not minutes."""
+        step, usage = args[0], args[6]
+        first = asyncio.create_task(self._run_chain(usable[:1], *args))
+        tasks = [first]
+        try:
+            done, _ = await asyncio.wait({first}, timeout=hedge_after_s)
+            if first in done and first.exception() is None:
+                return first.result()
+            usage.note(f"{step}: {usable[0]} {'failed' if first.done() else 'still running'} after "
+                        f"{hedge_after_s:.0f}s; starting {usable[1]} in parallel")
+            log.info("step=%s hedging: %s slow or failed, starting %s", step, usable[0], usable[1])
+            backup = asyncio.create_task(self._run_chain(usable[1:], *args))
+            tasks.append(backup)
+            pending = {t for t in tasks if not t.done()}
+            while pending:
+                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                for t in done:
+                    if t.exception() is None:
+                        return t.result()
+            raise backup.exception()
+        finally:
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _run_chain(self, usable, step, system, user, max_tokens, json_mode, budget, usage, validate, max_retries,
+                         last: ProviderError | None) -> Completion:
+        budget_error: BudgetExceeded | None = None
         for model_id in usable:
             cfg = self.models[model_id]
             mt = min(max_tokens, cfg.max_output_tokens)
@@ -251,11 +299,13 @@ class Router:
         last: ProviderError | None = None
         for attempt in range(1, max_retries + 1):
             reservation = self.ledger.reserve(worst, budget)  # raises BudgetExceeded before spending
-            settled = False
+            settled = sent = False
+            t_call = time.perf_counter()
             try:
                 ticket = await self.limiters[cfg.id].acquire(est_in + max_tokens)
                 t_call = time.perf_counter()
                 breaker.started()
+                sent = True
                 slot = self.slots.get(cfg.id)
                 if slot is None:
                     comp = await self.adapters[cfg.id].complete(system, user, max_tokens, json_mode)
@@ -286,7 +336,10 @@ class Router:
                     # Failed calls are normally not billed; a timeout might be, so charge the
                     # prompt estimate to stay on the safe side of the budget.
                     charge = cfg.price.cost(est_in, 0) if e.kind == "timeout" else 0.0
-                    self.ledger.settle(reservation, charge, count_call=False)
+                    self.ledger.settle(reservation, charge, est_in if charge else 0, count_call=False)
+                    if charge:  # the request's own usage must show it too, so its total matches the ledger
+                        self._record(usage, CallRecord(step, cfg.id, est_in, 0, charge, charge,
+                                                       (time.perf_counter() - t_call) * 1000 if sent else 0.0, False, attempt))
                 breaker.record(False)
                 if e.kind == "quota":
                     # Daily quota gone: stop sending this model traffic until it resets (max 1h, then re-probe).
@@ -303,9 +356,14 @@ class Router:
                 usage.note(f"{step}: {cfg.id} attempt {attempt} {e.kind}; retrying in {delay:.2f}s")
                 await asyncio.sleep(delay)
             except BaseException:
-                # Cancellation or unexpected error: release the reservation so it does not leak.
+                # Cancellation (deadline, losing hedge) or unexpected error: release the reservation so
+                # it does not leak. A call already sent may still be billed: charge the prompt estimate.
                 if not settled:
-                    self.ledger.settle(reservation, 0.0, count_call=False)
+                    charge = cfg.price.cost(est_in, 0) if sent else 0.0
+                    self.ledger.settle(reservation, charge, est_in if sent else 0, count_call=False)
+                    if charge:
+                        self._record(usage, CallRecord(step, cfg.id, est_in, 0, charge, charge,
+                                                       (time.perf_counter() - t_call) * 1000, False, attempt))
                 raise
         raise last or ProviderError("unreachable", kind="server", retryable=False)
 

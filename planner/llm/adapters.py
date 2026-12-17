@@ -116,6 +116,9 @@ class ModelAdapter(ABC):
         self.cfg = cfg
         self.client = client
         self._dead_keys: set[str] = set()  # keys rejected (401/403) or out of quota
+        # Optional request fields this model has rejected; learned from its 400 errors (see relax).
+        self.dropped: set[str] = set()
+        self.max_tokens_field = "max_tokens"
 
     @property
     def api_key(self) -> str | None:
@@ -130,7 +133,28 @@ class ModelAdapter(ABC):
     def parse_response(self, data: dict) -> tuple[str, int, int]:
         """(text, input tokens, output tokens) from the provider's JSON response."""
 
+    def relax(self, error: str, payload: dict) -> bool:
+        """Some models refuse optional fields (newer reasoning models reject ``temperature``, or want
+        ``max_completion_tokens`` instead of ``max_tokens``). Given a 400 error, drop or rename the
+        field it names and return True so the call is retried. Learned once per model."""
+        e = error.lower()
+        if "max_tokens" in e and self.max_tokens_field == "max_tokens" and "max_tokens" in payload and (
+                "max_completion_tokens" in e or "not supported" in e or "unsupported" in e):
+            self.max_tokens_field = "max_completion_tokens"
+            return True
+        for name in ("temperature", "response_format", "top_p"):
+            if name in payload and name not in self.dropped and name in e:
+                self.dropped.add(name)
+                return True
+        return False
+
+    def _optional(self, payload: dict) -> dict:
+        for name in self.dropped:
+            payload.pop(name, None)
+        return payload
+
     async def complete(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Completion:
+        relaxed = 0
         while True:
             key = self.api_key
             req = self.build_request(system, user, max_tokens, json_mode)
@@ -138,6 +162,11 @@ class ModelAdapter(ABC):
                 data = await self._post(req)
                 break
             except ProviderError as e:
+                if e.status == 400 and relaxed < 3 and self.relax(str(e), req.payload):
+                    relaxed += 1
+                    log.warning("model %s rejected a request field; retrying without it (%s)", self.cfg.id,
+                                sorted(self.dropped) or self.max_tokens_field)
+                    continue
                 # A bad or exhausted key: switch to the model's next key, if it has one.
                 if e.kind in ("auth", "quota") and key is not None:
                     self._dead_keys.add(key)
@@ -178,13 +207,13 @@ class OpenAICompatibleAdapter(ModelAdapter):
         payload = {
             "model": self.cfg.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "max_tokens": max_tokens,
+            self.max_tokens_field: max_tokens,
             "temperature": 0,
             **self.cfg.extra_body,
         }
         if json_mode and "response_format" not in self.cfg.extra_body:
             payload["response_format"] = {"type": "json_object"}
-        return Request(f"{self.cfg.base_url}/chat/completions", headers, payload)
+        return Request(f"{self.cfg.base_url}/chat/completions", headers, self._optional(payload))
 
     def parse_response(self, data):
         text = data["choices"][0]["message"].get("content") or ""
@@ -216,7 +245,7 @@ class AnthropicAdapter(ModelAdapter):
             **self.cfg.extra_body,
         }
         # No JSON mode in this API: the prompt asks for JSON and the router validates it.
-        return Request(f"{base}/messages", headers, payload)
+        return Request(f"{base}/messages", headers, self._optional(payload))
 
     def parse_response(self, data):
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")

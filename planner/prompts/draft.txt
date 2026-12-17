@@ -15,6 +15,10 @@ Rules for citations (strict):
 6. Be specific: thresholds, who registers with whom, documents, timelines, as stated in the excerpts.
 7. Be complete: cover every obligation the excerpts impose on each party in the scenario (registration/empanelment, authentication and access controls, risk management, tagging/audit trail, disclosures, grievance handling, testing). A typical answer has 4-10 plan steps.
 8. If the scenario describes something the excerpts forbid (or something only a registered entity may do), it belongs in not_allowed with the nearest compliant alternative.
+9. not_allowed needs an explicit prohibition: the quoted words must themselves forbid or restrict it ("shall not", "not permitted", "only", "prohibited", "must be registered"). If the excerpts permit it or are silent, it is not a prohibition: put it in the plan with its conditions, or in open_questions.
+10. Dates: the user message states today's date. A rule whose start date has passed is in force now: state it as a current requirement and do not present past dates as upcoming deadlines.
+11. open_questions are only for points the excerpts do not answer. Before adding one, check every excerpt: if any excerpt settles the point, answer it in plan or not_allowed instead.
+12. In "step", "why", "what" and "alternative", refer to sources by document name and page, never by the C-numbers (those are internal labels).
 
 Return JSON only, exactly this shape:
 {

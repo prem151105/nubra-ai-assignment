@@ -47,7 +47,7 @@ def test_success_typed():
 
 
 def test_retries_then_succeeds():
-    h, calls = seq(err("rate_limited", 429, {"retry-after": "0"}), err("upstream_error", 502), (200, OK, None))
+    h, calls = seq(err("rate_limited", 429, {"retry-after": "0"}), err("service_unavailable", 503), (200, OK, None))
     assert client(h).plan("A broker wants API trading.").plan
     assert len(calls) == 3
 
@@ -68,22 +68,27 @@ def test_validation_not_retried_and_checked_locally():
         client(h).plan("short")
 
 
-@pytest.mark.parametrize("resp,exc", [
-    (err("rate_limited", 429), RateLimitedError),
-    (err("upstream_timeout", 504), TimeoutError),
-    (err("upstream_error", 502), ServerError),
-    (httpx.ReadTimeout("t"), TimeoutError),
-    (httpx.ConnectError("refused"), ServerError),
+@pytest.mark.parametrize("resp,exc,sent", [
+    (err("rate_limited", 429), RateLimitedError, 3),        # nothing charged: retried
+    (httpx.ConnectError("refused"), ServerError, 3),        # never reached the server: retried
+    (err("upstream_timeout", 504), TimeoutError, 1),        # server already paid: never resent
+    (err("upstream_error", 502), ServerError, 1),
+    (httpx.ReadTimeout("t"), TimeoutError, 1),              # server may still be working: never resent
 ])
-def test_typed_errors_after_retries(resp, exc):
+def test_typed_errors_and_safe_retries(resp, exc, sent):
     h, calls = seq(resp)
     with pytest.raises(exc):
         client(h, max_retries=2).plan("A broker wants API trading.")
-    assert len(calls) == 3
+    assert len(calls) == sent
+
+
+def test_default_timeout_outlasts_the_server_deadline():
+    from compliance_planner_client.client import DEFAULT_TIMEOUT_S
+    assert PlannerClient().timeout == DEFAULT_TIMEOUT_S > 600 and AsyncPlannerClient().timeout > 600
 
 
 def test_async_client():
-    h, calls = seq(err("upstream_error", 500), (200, OK, None))
+    h, calls = seq(err("service_unavailable", 503), (200, OK, None))
 
     async def main():
         async with AsyncPlannerClient("http://x", transport=httpx.MockTransport(h), backoff_base=0.001) as c:

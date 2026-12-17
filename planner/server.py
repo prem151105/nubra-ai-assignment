@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .llm.errors import BudgetExceeded, PlannerError, UpstreamTimeout
+from .llm.limits import UsageTracker
 from .runtime import Runtime, build_runtime
 from .schemas import PlanRequest, PlanResponse
 
@@ -142,10 +143,17 @@ def create_app(runtime_factory=build_runtime) -> FastAPI:
         if rt.default_request_cap is not None:
             cap = min(cap, rt.default_request_cap) if cap is not None else rt.default_request_cap
         async with gate:
+            usage = UsageTracker()
+            t0 = asyncio.get_running_loop().time()
             try:
-                result = await asyncio.wait_for(rt.pipeline.run(req.scenario, max_cost_usd=cap), deadline_s)
+                result = await asyncio.wait_for(rt.pipeline.run(req.scenario, max_cost_usd=cap, usage=usage), deadline_s)
             except asyncio.TimeoutError:
-                raise UpstreamTimeout(f"no answer within PLANNER_REQUEST_TIMEOUT_S={deadline_s:.0f}s") from None
+                err = UpstreamTimeout(f"no answer within PLANNER_REQUEST_TIMEOUT_S={deadline_s:.0f}s")
+                # What the cancelled calls cost is reported, so per-request costs add up to the ledger.
+                err.usage = {"cost_usd": round(usage.cost, 6), "input_tokens": usage.input_tokens,
+                             "output_tokens": usage.output_tokens,
+                             "latency_ms": int((asyncio.get_running_loop().time() - t0) * 1000)}
+                raise err from None
         a = result.answer
         return {
             "plan": _name_relied_on(a),

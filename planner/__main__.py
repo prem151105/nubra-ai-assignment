@@ -18,7 +18,7 @@ from pathlib import Path
 from .config import ROOT, SKIP, StepSelection, load_models, load_selection
 
 
-def _judge_chain(models, judge: str | None) -> list[str]:
+def _judge_chain(models, judge: str | None, budget: float = 5.0) -> list[str]:
     if judge == "none":
         return []
     by_price = sorted([m for m in models if models[m].can("judge")], key=lambda m: -(models[m].price.input + 4 * models[m].price.output))
@@ -27,8 +27,10 @@ def _judge_chain(models, judge: str | None) -> list[str]:
             sys.exit(f"--judge {judge!r} is not in config/models.yaml")
         # One strong fallback only: grading with a much weaker model would make scores inconsistent.
         return [judge, *[m for m in by_price if m != judge][:1]]
-    # Default judge: the most expensive configured model (usually the strongest) + the next one.
-    return by_price[:2]
+    # Default judge: the strongest (most expensive) model the budget can afford for a whole search,
+    # judging roughly 120 answers; a $75/M-token model would otherwise eat the $5 before the search ends.
+    affordable = [m for m in by_price if 120 * models[m].price.cost(2500, 800) <= 0.4 * budget]
+    return (affordable or by_price[::-1])[:2]
 
 
 def cmd_ingest(args) -> None:
@@ -73,7 +75,7 @@ def cmd_optimize(args) -> None:
         baseline = parts
     rt = build_runtime(use_cache=not args.no_cache, total_budget=args.budget_usd)
     # One judge only: every score in a comparison must come from the same grader.
-    judge = _judge_chain(models, args.judge)[:1]
+    judge = _judge_chain(models, args.judge, args.budget_usd)[:1]
     opt = Optimizer(
         rt, models, scenarios, min_quality=args.min_quality, budget_usd=args.budget_usd,
         judge=judge, subset_size=args.subset, concurrency=args.concurrency,

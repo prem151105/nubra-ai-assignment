@@ -46,3 +46,40 @@ def test_weak_cheap_drafter_is_given_up_and_a_passing_one_selected(tmp_path):
     tries = [c for phase, c in searched if phase == "search" and c[1] == cheap]
     assert best is not None and best[1] != cheap
     assert len(tries) <= MAX_MISSES + 1  # the bare drafter (a near miss) plus four clear misses
+
+
+def test_costly_model_cannot_stop_the_search_or_be_picked(tmp_path, monkeypatch):
+    """Reviewers' point 4: cheap and costly models together, $5: optimize must finish and pick the
+    cheapest setup that passes. A costly evaluation that does not fit is skipped, not fatal."""
+    import planner.optimize as opt_mod
+    from planner.config import Limits, ModelConfig, Price
+
+    def model(mid, price):
+        return ModelConfig(id=mid, api="openai", base_url="http://x/v1", api_key_env="", model=mid,
+                           price=Price(price, price * 5), limits=Limits(600, 10_000_000))
+
+    models = {"cheap": model("cheap", 0.1), "mid": model("mid", 1.0), "costly": model("costly", 75.0)}
+    ledger = SimpleNamespace(spent=0.0, reserved=0.0)
+    scenarios = [{"id": f"s{i}", "category": ["plan"]} for i in range(23)]
+    opt = Optimizer(SimpleNamespace(ledger=ledger), models, scenarios, min_quality=0.8, budget_usd=5,
+                    judge=["mid"], subset_size=6, concurrency=1, baseline=True,
+                    report_path=tmp_path / "o.csv", selected_path=tmp_path / "s.yaml")
+    quality = {"cheap": 0.9, "mid": 0.9, "costly": 0.95}
+
+    async def fake_evaluate(rt, scen, selection, **kw):
+        draft = selection["draft"].model
+        per = opt.est_cost(tuple(s.model for s in selection.values()))
+        ledger.spent += per * len(scen)
+        q = quality[draft]
+        return SimpleNamespace(quality=q, quality_answered=q, availability=1.0, accuracy=q, hallucination_rate=0.0,
+                               cost_per_answer=per, errors=0, runs=[], summary=lambda: {"quality": q})
+
+    async def healthy():
+        return None
+
+    monkeypatch.setattr(opt_mod, "evaluate", fake_evaluate)
+    opt.health_check = healthy
+    doc = asyncio.run(opt._search())
+    assert doc["steps"]["draft"]["model"] == "cheap" and doc["meets_quality_bar"]
+    assert ledger.spent <= 5
+    assert doc["search"]["skipped_for_budget"] >= 1  # the costly baseline did not fit and was skipped

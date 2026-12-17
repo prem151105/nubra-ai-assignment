@@ -43,4 +43,4 @@ def build_runtime(*, use_cache: bool = False, total_budget: float | None = None,
     )
     corpus = get_corpus()
     pipeline = Pipeline(corpus, router, models, selection, settings)
-    return Runtime(corpus, ledger, router, pipeline, env_float("PLANNER_MAX_COST_PER_REQUEST_USD", 0.05))
+    return Runtime(corpus, ledger, router, pipeline, env_float("PLANNER_MAX_COST_PER_REQUEST_USD", 0.50))

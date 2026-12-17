@@ -1,0 +1,75 @@
+# Deterministic query expansion for retrieval (no LLM, no cost).
+#
+# A business scenario is written in plain words ("hidden logic", "one shared key"); the rules use
+# regulatory vocabulary ("black box algo", "unique vendor client specific API key"). When a
+# scenario matches a topic's `when` pattern (case-insensitive regex), the topic's queries are
+# searched too, next to the scenario text itself. Each query is a phrase as the documents word it.
+#
+# This is data, not code: add a topic or a query here and it takes effect on the next request.
+# It complements the optional `analyze` LLM step, which writes queries per scenario.
+
+topics:
+  api_access:
+    when: '\bapi\b|algo|strateg|python|automat|software|place orders|trading app'
+    queries:
+      - OAuth based authentication two factor authentication API access
+      - API sessions logged out daily before next trading day
+      - unique vendor client specific API key static IP whitelisted by broker
+      - all algo orders tagged with unique algo ID provided by exchange
+      - orders per second threshold registration of algo with exchange
+      - broker principal algo provider agent responsibility
+
+  hidden_logic:
+    when: 'hidden|black.?box|logic is not disclosed|secret|proprietary strateg|research analyst|\bRA\b'
+    queries:
+      - black box algo provider registered as research analyst
+      - maintain research report for each black box algo
+      - white box algo logic disclosed replicable
+      - change in algo logic fresh registration
+      - algo provider empanelled with exchange
+
+  several_brokers:
+    when: 'several brokers|multiple brokers|more than one broker|other brokers|different brokers|across brokers'
+    queries:
+      - algo ID operationalised through other trading members
+      - same algo offered through multiple brokers registration
+      - empanelled algo provider agreement with each trading member
+
+  unregistered_or_vendor:
+    when: 'no sebi registration|unregistered|not registered|fintech|vendor|third.?party|platform|app\b'
+    queries:
+      - algo provider empanelment criteria exchange
+      - trading members shall deal only with empanelled algo providers
+      - algo provider acts as agent of the broker
+
+  shared_key:
+    when: 'shared|one api key|single api key|same key|common key|open api'
+    queries:
+      - open API not permitted
+      - unique API key per client vendor no sharing
+
+  static_ip:
+    when: 'static ip|ip address|whitelist|tech.?savvy|own algo|own strateg|own python|write their own|develop'
+    queries:
+      - static IP only for tech savvy retail investors who develop their own algos
+      - undertaking from client for static IP
+      - family self spouse dependent children dependent parents
+
+  market_and_order_types:
+    when: 'market order|order type|limit order|\bioc\b|stop.?loss'
+    queries:
+      - market orders not permitted for algo orders
+      - limit orders immediate or cancel algo
+
+  servers_and_location:
+    when: 'server|hosted|host|cloud|outside india|abroad|overseas'
+    queries:
+      - algo strategies hosted on broker servers
+      - server routing API orders located in India
+
+  research_analyst:
+    when: 'research analyst|recommendation|advice|subscribers|tips|model portfolio|call recording'
+    queries:
+      - research analyst registration certificate renewal
+      - call recordings research analyst clients
+      - research analyst use of artificial intelligence tools disclosure

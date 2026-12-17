@@ -82,7 +82,7 @@ class ModelConfig:
     model: str
     price: Price
     limits: Limits
-    timeout_s: float = 60.0
+    timeout_s: float = 180.0  # a full draft from a slow model can take minutes
     max_output_tokens: int = 4096
     # Free-form provider extras passed straight into the request body (e.g. temperature).
     extra_body: dict[str, Any] = field(default_factory=dict)
@@ -148,7 +148,7 @@ def _parse_model(raw: dict[str, Any]) -> ModelConfig:
             int(lim["tokens_per_minute"]),
             int(lim["max_concurrent"]) if lim.get("max_concurrent") else None,
         ),
-        timeout_s=float(raw.get("timeout_s", 60.0)),
+        timeout_s=float(raw.get("timeout_s", 180.0)),
         max_output_tokens=int(raw.get("max_output_tokens", 4096)),
         extra_body=dict(raw.get("extra_body") or {}),
         roles=_parse_roles(raw),
