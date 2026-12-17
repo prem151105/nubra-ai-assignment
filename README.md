@@ -118,6 +118,11 @@ model has no working key left the step falls back to the next model in its chain
   limits: {requests_per_minute: 600, tokens_per_minute: 1000000}
 ```
 
+**Only the section 4.1 fields are needed.** Everything else has a default that works for paid models: timeout
+180 s, output limit 4,096 tokens, per-request cap $0.50. If a model rejects an optional request field (newer models
+refuse `temperature`, or want `max_completion_tokens` instead of `max_tokens`), the adapter drops or renames it,
+retries once and remembers it for that model.
+
 **Replacing every model works too.** Until `optimize` has run on the new list, names in the old `selected.yaml` that no
 longer exist are ignored with a warning, and the cheapest configured model is used. A model without a price or limits
 is refused at startup, because it would slip past the cost caps. With Docker, `config/` is mounted: edit `models.yaml`,
@@ -128,7 +133,7 @@ Environment (see [`.env.example`](.env.example)):
 | variable | default | meaning |
 |---|---|---|
 | `PLANNER_TOTAL_BUDGET_USD` | unset (no cap) | hard cap on total spend of the process |
-| `PLANNER_MAX_COST_PER_REQUEST_USD` | `0.05` | default and maximum per-request cap |
+| `PLANNER_MAX_COST_PER_REQUEST_USD` | `0.50` | default and maximum per-request cap; fits a $3/$15 model with the default settings |
 | `PLANNER_MAX_RETRIES` | `3` | attempts per model before falling back |
 | `PLANNER_BACKOFF_BASE_S` | `1.0` | exponential backoff base (jittered; `Retry-After` honoured) |
 | `PLANNER_MAX_CONCURRENCY` | `64` | pipelines run at once; RPM/TPM limits apply per model |
@@ -162,7 +167,10 @@ Environment (see [`.env.example`](.env.example)):
    and end of the context, not the middle (Liu et al., *Lost in the Middle*, TACL 2024). Superseded text is
    down-weighted and, whenever it is retrieved, the matching passage of the replacing document is added, so the
    drafter sees both and the status labels in its context. When an *amended* page is retrieved, the page that amends
-   it is added too, from hand-checked page links in `documents.yaml`.
+   it is added too, from hand-checked page links in `documents.yaml`. Finally up to 8 chunks are added for the
+   regulatory topics the scenario touches ([`config/query_expansion.yaml`](config/query_expansion.yaml): "hidden
+   logic" also searches "black box algo research analyst"), on top of the scenario's own hits so they never push any
+   out. Recall of annotated source pages: 81.5% → 91.4% on the 23 scenarios, unchanged at 91.3% on the held-out 8.
 4. **Draft** (LLM): returns JSON. It may cite only the numbered excerpts it was given. If the quote check (step 5)
    drops more than a third of its citations, the request is redrafted once by the next model in the chain and the
    answer with more verified claims is kept (a FrugalGPT-style cascade, Chen et al. 2023).
@@ -281,8 +289,8 @@ of that day the same runs hung for 10+ minutes or returned misleading 402s (see 
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q tests                     # 57 tests, offline (fake LLM transport), ~20 s
-pytest -q client/tests              # client package: 10 tests
+pytest -q tests                     # 64 tests, offline (fake LLM transport), ~25 s
+pytest -q client/tests              # client package: 11 tests
 python scripts/load_test.py --fake -n 60 --fake-rpm 40           # load test with a provider-side RPM limit
 python scripts/load_test.py --fake -n 50 --error-rate 0.1 --rate-429 0.05
 python scripts/load_test.py --url http://localhost:8000 -n 25    # against a running service (spends money)
@@ -308,9 +316,14 @@ async with AsyncPlannerClient("http://localhost:8000") as c:
     r = await c.plan("...")
 ```
 
-Exceptions: `BudgetExceededError` (402, not retried), `RateLimitedError` (429), `TimeoutError` (504 / client
-timeout), `ServerError` (5xx / connection), `InvalidRequestError` (422, not retried); all subclass
-`PlannerAPIError` and carry `status`, `type`, `retry_after` and the spend already incurred (`usage`).
+Exceptions: `BudgetExceededError` (402), `RateLimitedError` (429), `TimeoutError` (504 / client timeout),
+`ServerError` (5xx / connection), `InvalidRequestError` (422); all subclass `PlannerAPIError` and carry `status`,
+`type`, `retry_after` and the spend already incurred (`usage`).
+
+**The client never pays twice.** A plan costs money, so only failures that cannot have been charged are retried:
+429, 503 and connection errors before the request reached the server. 502, 504 and client-side timeouts are not
+resent. The default timeout (660 s) is longer than the server's deadline (600 s), so the server always answers or
+returns a clean 504 first.
 
 ## Repository layout
 

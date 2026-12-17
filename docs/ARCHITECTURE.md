@@ -56,8 +56,8 @@ outside `config/` names a model, a URL or a price.
 | # | Step | LLM? | What it does | Why |
 |---|---|---|---|---|
 | 1 | Analyze | optional, cheap | scenario → actors, activities, 3–6 search queries | better queries; the optimizer switched it off because it did not help |
-| 2 | Retrieve | no | BM25 + `bge-small` embeddings over every query, fused by reciprocal rank (k=60); superseded text weighted ×0.35 and paired with its replacement; an amended page pulls in the page that amends it | free, fast, deterministic; "rule in force wins" is data, not a prompt |
-| 3 | Draft | yes | JSON plan / not allowed / open questions, citing numbered excerpts with exact quotes | the one hard step: the only place a strong model may be needed |
+| 2 | Retrieve | no | BM25 + `bge-small` embeddings over every query, fused by reciprocal rank (k=60); superseded text weighted ×0.35 and paired with its replacement; an amended page pulls in the page that amends it; then up to 8 chunks for the regulatory topics the scenario touches (`config/query_expansion.yaml`), added on top so they never push out what the scenario found | free, fast, deterministic; "rule in force wins" is data, not a prompt; plain words ("hidden logic") reach rules worded differently ("black box algo") |
+| 3 | Draft | yes | JSON plan / not allowed / open questions, citing numbered excerpts with exact quotes; told today's date so passed deadlines read as rules in force; hedged (below) | the one hard step: the only place a strong model may be needed |
 | 4 | Quote check | no | each quote fuzzy-matched on its cited page; wrong page repaired, untraceable quote dropped, uncited claim removed | code cannot invent a match: the main hallucination defence |
 | 5 | Escalate | conditional | if more than a third of citations were dropped, or fewer than 3 cited claims are left, the next model in the chain redrafts once and the fuller answer is kept | cheap first, strong only when needed; a weak fallback cannot return a thin answer (FrugalGPT-style) |
 | 6 | Verify | optional, cheap | an LLM checks each claim against its quotes; unsupported claims move to open questions | catches real quotes used for the wrong claim |
@@ -69,12 +69,16 @@ The answer then names the document it relied on wherever a newer rule replaced a
 Every model call goes through `Router.call(step, chain, ...)`, so the rules below cannot be bypassed.
 
 ```
+order chain: models with a free concurrency slot first (spill-over), quality order otherwise
+hedge: if the first model has not answered after hedge_after_s (120 s), run the rest of the chain
+       in parallel and take the first valid answer; the loser is cancelled, its prompt still charged
 for model in chain (selected model, then its fallbacks):
     skip if no usable key, circuit open, or its worst-case cost does not fit what is left
     for attempt in 1..N:
         reserve worst-case cost        ── refuses before spending (402 if nothing fits)
         wait for RPM / TPM window and a concurrency slot
         adapter.complete()             ── on 401/403/quota: next key of this model, same call
+                                       ── on 400 naming a field (temperature, max_tokens): drop or rename it, retry
         settle real cost, release the rest
         on 429/5xx: back off (exponential, jitter, Retry-After) and retry
         on timeout or daily quota: go straight to the next model
@@ -87,7 +91,10 @@ return typed error: 429 rate_limited · 504 upstream_timeout · 502 upstream_err
 | Cost caps | reserve worst case under a lock, settle with provider-reported tokens; per-request cap and total budget | `limits.py` (`CostLedger`) |
 | Provider failure | retries with backoff, fallback chain, circuit breaker on failure rate, half-open probe | `router.py` |
 | Bad or exhausted key | `api_key_env` may list several keys; a dead key is replaced by the next | `adapters.py` |
-| Hung provider | per-attempt timeout, no retry of a timed-out model, overall request deadline | `router.py`, `server.py` |
+| Hung provider | hedged request after 120 s, per-attempt timeout, no retry of a timed-out model, 600 s request deadline | `router.py`, `server.py` |
+| Bursts | spill-over to models with free `max_concurrent` slots, so 25 requests use the chain's whole capacity | `router.py` |
+| Paying twice | the client waits longer than the server deadline and never resends a request that may have been charged | `client/` |
+| Cost totals | every charged call, including timed-out and cancelled ones, is in the request's own usage; 504s report it | `router.py`, `server.py` |
 | Invalid output | JSON validated; a broken answer counts as a failed attempt and falls back | `router.py`, `pipeline.py` |
 
 ## 5. Adapters: any model through configuration

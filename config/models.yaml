@@ -78,14 +78,14 @@ models:
     roles: [analyze, verify, judge]   # free-tier TPM (8k) cannot hold a draft request (~6k in + 3k out)
 
   # NVIDIA NIM (integrate.api.nvidia.com): free credits for development. Prices are the public
-  # per-token list prices of the same models on OpenRouter (Dec 2026), so the optimizer compares
+  # per-token list prices of the same models on OpenRouter (17 Dec 2026), so the optimizer compares
   # what a paid deployment would cost, not the free-credit price of $0.
   - id: nim-glm-5.3-flash
     api: openai
     base_url: https://integrate.api.nvidia.com/v1
     api_key_env: NVIDIA_API_KEY
     model: z-ai/glm-5.3-flash
-    price_per_million_tokens: {input: 0.105, output: 0.34}
+    price_per_million_tokens: {input: 0.074, output: 0.24}
     limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
     timeout_s: 240
     max_output_tokens: 8192
@@ -97,7 +97,7 @@ models:
     api_key_env: NVIDIA_API_KEY
     model: minimaxai/minimax-m3.1-flash
     price_per_million_tokens: {input: 0.15, output: 0.60}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 1}   # free tier: 1 of 10 parallel calls accepted (17 Dec)
     timeout_s: 120
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
@@ -119,9 +119,20 @@ models:
     base_url: https://integrate.api.nvidia.com/v1
     api_key_env: NVIDIA_API_KEY
     model: nvidia/nemotron-3.5-lightning-30b-a3b
-    price_per_million_tokens: {input: 0.025, output: 0.10}
-    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 4}
+    price_per_million_tokens: {input: 0.03, output: 0.15}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 8}   # 10 of 10 parallel calls accepted (17 Dec)
     timeout_s: 120
+    max_output_tokens: 8192
+    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+
+  - id: nim-qwen4-35b
+    api: openai
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
+    model: qwen/qwen4-35b-a3b
+    price_per_million_tokens: {input: 0.02, output: 0.15}
+    limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 6}   # 8 of 10 parallel calls accepted (17 Dec)
+    timeout_s: 180
     max_output_tokens: 8192
     extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
 
