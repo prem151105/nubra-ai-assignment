@@ -134,11 +134,14 @@ token quota ran out mid-search.</li>
 keys, on every push. Its first run caught a fake model server that rejected every request. Testing the brief's
 "we will use our own models" found that swapping every model crashed the service and <code>optimize</code>; unknown
 models are now skipped until <code>optimize</code> re-runs, and the check swaps all models on every push.</p>
-<p><b>Real providers (15 Dec, NVIDIA's GLM partly down).</b> The brief's 3 scenarios hung over 10 min (240 s
-timeouts, retried). With 25 parallel, NVIDIA rejected bursts and costly fallbacks broke the request cap: 19
-misleading 402s. Fixes: no retry after a timeout, skip a fallback that does not fit the cap, a 600 s deadline,
-<code>max_concurrent</code>, spare keys, redraft thin answers. After: 2 of 3 answered via fallbacks, 1 clean 504;
-25 parallel gave 0 provider 429s, 10 answers and 15 clean 504s, nothing left reserved.</p>
+<p><b>Real providers (15–17 Dec).</b> NVIDIA's GLM hung for two days: the brief's 3 scenarios waited 240 s timeouts,
+retried, and 15 of 25 parallel requests hit the 600 s deadline. Reviewers also found paid models refused (fixed
+<code>temperature</code>, $0.05 cap) and a client that resent slow requests. Fixes: <b>hedged requests</b> (no answer after
+120 s → the next model runs in parallel, first valid answer wins); <b>spill-over</b> to models with free
+<code>max_concurrent</code> slots; several keys per provider shared round-robin; adapters drop fields a model rejects;
+$0.50 default cap; a client that waits 660 s and never resends a possibly-paid request; optimize skips what does not
+fit the budget. <b>Real hang test</b> (<code>reports/real_hang_test.json</code>): the main model accepts the request and
+never replies; Qwen 4 answers in 158 s with 13 cited claims; all 25 quotes are on their cited pages.</p>
 
 <h2>7. Next steps</h2>
 <ul>
