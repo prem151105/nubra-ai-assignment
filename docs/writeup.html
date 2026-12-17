@@ -42,7 +42,7 @@ uncited claim removed. If &gt;34% of citations drop, the next model redrafts onc
 </ol>
 <figure><img src="figures/architecture.png"><figcaption>Fig. 1. Request path. Every LLM call goes through one router
 (rate limits, retries, fallback, circuit breaker, cost ledger).</figcaption></figure>
-<p><b>Retrieval.</b> Recall of annotated source pages, using the scenario text only. Two small rerankers gave no gain for
+<p><b>Retrieval.</b> Recall of annotated source pages; topic queries (<code>config/query_expansion.yaml</code>) add up to 8 chunks on top of the scenario's own hits. Two small rerankers gave no gain for
 ~6 s of CPU per request (tested before ten wrong page notes in the eval set were corrected), so they are not used.</p>
 <table><tr><th>Max chunks (+8 topic chunks)</th><th>14</th><th>20</th><th>24</th></tr>
 <tr><td>Hybrid, scenario text only (before)</td><td>72%</td><td>80%</td><td>81%</td></tr>
