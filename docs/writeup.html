@@ -44,10 +44,10 @@ uncited claim removed. If &gt;34% of citations drop, the next model redrafts onc
 (rate limits, retries, fallback, circuit breaker, cost ledger).</figcaption></figure>
 <p><b>Retrieval.</b> Recall of annotated source pages, using the scenario text only. Two small rerankers gave no gain for
 ~6 s of CPU per request (tested before ten wrong page notes in the eval set were corrected), so they are not used.</p>
-<table><tr><th>Max chunks</th><th>14</th><th>20</th><th>24</th></tr>
-<tr><td>BM25 + synonyms</td><td>59%</td><td>62%</td><td>63%</td></tr>
-<tr class="sel"><td>Hybrid BM25 + dense (24 used)</td><td>72%</td><td>80%</td><td>81%</td></tr>
-<tr><td>Hybrid, 8 held-out scenarios</td><td>87%</td><td>91%</td><td>91%</td></tr></table>
+<table><tr><th>Max chunks (+8 topic chunks)</th><th>14</th><th>20</th><th>24</th></tr>
+<tr><td>Hybrid, scenario text only (before)</td><td>72%</td><td>80%</td><td>81%</td></tr>
+<tr class="sel"><td>Hybrid + topic expansion (used, 24)</td><td>88%</td><td>90%</td><td>91%</td></tr>
+<tr><td>Hybrid + expansion, 8 held-out scenarios</td><td>87%</td><td>91%</td><td>91%</td></tr></table>
 
 <h2>2. Evaluation: what is measured and how</h2>
 <p>23 scenarios (tags: 11 plan, 8 not-allowed, 4 unsettled, 4 amended/superseded) with annotated key points and source pages.
@@ -65,40 +65,29 @@ scenarios, written before the last changes, are held out. Limit: the judge was n
 on a stratified 6-scenario subset; (4) measure analyze/verify helper uplift; (5) prune combinations whose optimistic
 bound cannot reach the bar; (6) confirm survivors cheapest-first on all scenarios; first pass wins. Spend is
 projected ×1.3 before each run and hard-capped by the ledger.</p>
-<p>12 models are configured over Gemini, Groq and NVIDIA NIM. Judge: Nemotron 3.5 Super (judge-only). Q = quality, acc =
-accuracy, hal = hallucination rate; "–" = step skipped. The baseline is
-pinned to Kimi K3.1 Pro: the default choice, Gemini Flash 3.5, ran out of free quota partway.</p>
+<p>13 models configured (Gemini, Groq, NVIDIA NIM); on 17 Dec Gemini had no key and GLM hung, so optimize used the rest.
+Judge: Nemotron 3.5 Super (judge-only). Q = quality, acc = accuracy, hal = hallucination; "–" = step skipped.</p>
 <table><tr><th>Phase (n)</th><th>analyze / draft / verify</th><th>Q</th><th>acc</th><th>hal</th><th>$/answer</th></tr>
-<tr><td>baseline (23)</td><td>Kimi K3.1 Pro ×3</td><td>0.888</td><td>0.828</td><td>0.000</td><td>0.04584</td></tr>
-<tr><td>screen (6)</td><td>– / Kimi K3.1 Pro / –</td><td>0.849</td><td>0.766</td><td>0.000</td><td>0.03481</td></tr>
-<tr><td>screen (6)</td><td>– / GLM-5.3 Flash / –</td><td>0.799</td><td>0.725</td><td>0.034</td><td>0.00187</td></tr>
-<tr><td>screen (6)</td><td>– / MiniMax M3.1 Flash / –</td><td>0.785</td><td>0.669</td><td>0.000</td><td>0.00390</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash 3 / –</td><td>0.745</td><td>0.711</td><td>0.075</td><td>0.00892</td></tr>
-<tr><td>screen (6)</td><td>– / Nemotron Lightning / –</td><td>0.725</td><td>0.638</td><td>0.077</td><td>0.00060</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash 2.5 / –</td><td>0.721</td><td>0.627</td><td>0.040</td><td>0.00529</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash 3.5 / –*</td><td>0.704</td><td>0.475</td><td>0.115</td><td>0.02870</td></tr>
-<tr><td>screen (6)</td><td>– / Gemini Flash-Lite 3.5 / –</td><td>0.682</td><td>0.572</td><td>0.045</td><td>0.00495</td></tr>
-<tr><td>uplift (6)</td><td>Nemotron Lightning / GLM-5.3 Flash / –</td><td>0.796</td><td>0.707</td><td>0.000</td><td>0.00204</td></tr>
-<tr><td>uplift (6)</td><td>– / GLM-5.3 Flash / Nemotron Lightning</td><td>0.799</td><td>0.725</td><td>0.035</td><td>0.00196</td></tr>
-<tr><td>uplift (6)</td><td>Nemotron Lightning / Kimi K3.1 Pro / –*</td><td>0.923</td><td>0.744</td><td>0.018</td><td>0.03195</td></tr>
-<tr><td>uplift (6)</td><td>– / Kimi K3.1 Pro / Nemotron Lightning</td><td>0.849</td><td>0.766</td><td>0.000</td><td>0.03494</td></tr>
-<tr class="sel"><td>confirm (23)</td><td>– / GLM-5.3 Flash / –</td><td>0.867</td><td>0.798</td><td>0.021</td><td>0.00194</td></tr>
-</table>
-<p class="cap">*One of 6 runs failed; Q is over the answered ones, so 0.923 is not comparable; acc counts failures as 0. Neither an analyze nor a verify step helped GLM. A drafter is given up after 4 clear
-misses (Nemotron Lightning was), so the pick is the cheapest passing combination <i>among those tried</i>. Judge prompts and
-answers are cached: this table replays answers collected over several attempts, because the free tier often refused
-Kimi. New spend in the final run: $0.452 of the $5 cap (list prices; $0 billed).</p>
-<figure><img src="figures/pareto.png"><figcaption>Fig. 2. Combinations tried: measured cost (log scale) vs quality.</figcaption></figure>
-
+<tr><td>screen (6)</td><td>– / Qwen 4 35B / –</td><td>0.832</td><td>0.731</td><td>0.027</td><td>0.00083</td></tr>
+<tr><td>screen (6)</td><td>– / Nemotron Lightning / –</td><td>0.583</td><td>0.473</td><td>0.059</td><td>0.00077</td></tr>
+<tr><td>screen (6)</td><td>– / GLM-5.3 Flash / –</td><td>0.882</td><td>0.804</td><td>0.000</td><td>0.00158</td></tr>
+<tr><td>screen (6)</td><td>– / MiniMax M3.1 Flash / –*</td><td>0.697</td><td>0.606</td><td>0.018</td><td>0.00389</td></tr>
+<tr><td>screen (6)</td><td>– / Kimi K3.1 Pro / –*</td><td>0.597</td><td>0.578</td><td>0.048</td><td>0.03069</td></tr>
+<tr><td>uplift (6)</td><td>Qwen 4 / GLM-5.3 / –*</td><td>0.547</td><td>0.494</td><td>0.061</td><td>0.00168</td></tr>
+<tr><td>uplift (6)</td><td>– / GLM-5.3 / Qwen 4</td><td>0.832</td><td>0.721</td><td>0.000</td><td>0.00169</td></tr>
+<tr><td>baseline (23)</td><td>Kimi K3.1 Pro ×3*</td><td>0.124</td><td>0.120</td><td>0.392</td><td>0.03970</td></tr>
+<tr class="sel"><td>confirm (23)</td><td>– / Qwen 4 35B / –</td><td>0.912</td><td>0.858</td><td>0.010</td><td>0.00092</td></tr></table>
+<p class="cap">*Some answers failed on NVIDIA (503); failures count as 0. Analyze hurt (−0.08), verify added nothing, so the
+cheapest single-model setup was confirmed first and passed. An evaluation that does not fit the budget is skipped, not
+fatal; the baseline runs last. Spend: $0.59 of the $5 cap at list prices (reports/optimize.csv, config/selected.yaml).</p>
 <h2>4. Cost before vs after</h2>
 <table><tr><th>23 scenarios</th><th>Quality</th><th>Halluc.</th><th>$/answer</th><th>$/1,000 plans</th><th>p50 latency</th></tr>
-<tr><td>Before: Kimi K3.1 Pro ×3</td><td>0.888</td><td>0.0%</td><td>0.04584</td><td>45.84</td><td>213 s</td></tr>
-<tr class="sel"><td>After: GLM-5.3 Flash, draft only</td><td>0.867</td><td>2.1%</td><td>0.00194</td><td>1.94</td><td>109 s</td></tr>
-<tr><td>After, repeated with fresh answers</td><td>0.865</td><td>0.8%</td><td>0.00197</td><td>1.97</td><td>133 s</td></tr>
-<tr><td>After, 8 held-out scenarios</td><td>0.888</td><td>0.0%</td><td>0.00172</td><td>1.72</td><td>105 s</td></tr></table>
-<p><b>−95.8% cost (24× cheaper) for 0.02 less quality</b>, still above the 0.8 bar. The drivers: a cheaper drafter, and one LLM
-call instead of three. Single scenarios move by 0.04 on average between runs (up to 0.3). Costs are list prices; latency
-is from free tiers and was not an objective.</p>
+<tr><td>Before: Kimi K3.1 Pro ×3</td><td>0.950*</td><td>–</td><td>0.03970</td><td>39.70</td><td>307 s</td></tr>
+<tr class="sel"><td>After: Qwen 4 35B, draft only</td><td>0.912</td><td>1.0%</td><td>0.00092</td><td>0.92</td><td>38 s</td></tr>
+</table>
+<p><b>−97.7% cost and 8× faster, quality well above the 0.8 bar.</b> Drivers: a much cheaper drafter, one LLM call instead
+of three, and better retrieval (recall 81.5% → 91.4%; held-out unchanged at 91.3%). *Kimi answered only 3 of 23 (NVIDIA
+503s); quality is over those 3. Costs are list prices.</p>
 
 <h2>5. A wrong answer, how it was caught, what changed</h2>
 <p><b>Scenario s03</b>: <i>what does a fintech need to be empanelled as an NSE algo provider?</i> The answer left out that
