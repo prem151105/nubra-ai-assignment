@@ -231,22 +231,21 @@ Write-up: [`docs/writeup.pdf`](docs/writeup.pdf). Raw data: [`reports/optimize.c
 [`config/selected.yaml`](config/selected.yaml), [`reports/eval.csv`](reports/eval.csv),
 [`reports/eval_summary.json`](reports/eval_summary.json), [`reports/eval_answers.json`](reports/eval_answers.json).
 
-**Selected:** draft with `nim-glm-5.3-flash` (NVIDIA NIM), no analyze/verify step; fallbacks in `selected.yaml`.
-Judge: `nim-nemotron-3.5-super`, judge-only, so no candidate grades itself (it shares a family with one candidate,
-Nemotron Lightning). The judge was not checked against human grading.
+**Selected (17 Dec run):** draft with `nim-qwen4-35b` (Qwen 4 35B on NVIDIA NIM), no analyze/verify step; fallbacks in
+`selected.yaml`. Judge: `nim-nemotron-3.5-super`, judge-only, so no candidate grades itself (it shares a family with
+one candidate, Nemotron Lightning). The judge was not checked against human grading.
 
 | | Quality | Accuracy | Citation recall | Hallucination | $/answer | p50 latency |
 |---|---|---|---|---|---|---|
-| Baseline: `nim-kimi-k3.1-pro` in every step (23) | 0.888 | 0.828 | 0.957 | 0.0% | $0.04584 | 213 s |
-| **Selected: `nim-glm-5.3-flash` draft only (23)** | **0.867** | **0.798** | **0.964** | 2.1% | **$0.00194** | 109 s |
-| Same, repeated without cached answers (23) | 0.865 | 0.789 | 0.964 | 0.8% | $0.00197 | 133 s |
-| Same, held-out scenarios (8) | 0.888 | 0.813 | 1.000 | 0.0% | $0.00172 | 105 s |
+| Before: `nim-kimi-k3.1-pro` in every step (23; NVIDIA answered 3) | 0.950 on the 3 | – | – | – | $0.03970 | 307 s |
+| **Selected: `nim-qwen4-35b` draft only (23)** | **0.912** | **0.858** | **1.000** | **1.0%** | **$0.00092** | **38 s** |
 
-Cost per answer fell 95.8% (24×) for 0.02 less quality, still above the 0.8 bar. The baseline is pinned with
-`--baseline nim-kimi-k3.1-pro`: the automatic choice (most expensive healthy model) was Gemini Flash 3.5, whose free
-daily quota ran out partway. The table replays cached answers collected over several attempts, because the free tier
-often refused Kimi; the final run itself spent $0.452 of the $5 cap at list prices. The optimizer gives up on a drafter
-after 4 clear misses, so "cheapest" means cheapest among the combinations tried.
+Cost per answer fell 97.7% and latency 8× at quality well above the 0.8 bar. The "before" setup is the most expensive
+healthy model in every step; on 17 Dec NVIDIA returned 503 for 20 of its 23 answers, so its quality is reported only
+for the 3 it answered (in `reports/selected_run14_with_kimi_baseline.yaml`). The run spent $0.59 of the $5 cap at list
+prices, including that baseline. GLM-5.3 Flash (the 13 Dec pick) hung on NVIDIA for two days; Gemini models were
+unavailable (key not set). The optimizer gives up on a drafter after 4 clear misses, so "cheapest" means cheapest
+among the combinations tried.
 
 ![quality vs cost](docs/figures/pareto.png)
 

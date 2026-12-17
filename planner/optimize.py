@@ -341,7 +341,8 @@ class Optimizer:
             if "subset" in v:
                 for i, m in enumerate(combo):
                     if m != SKIP:
-                        role_q[i][m] = max(role_q[i].get(m, 0.0), v["subset"].quality_answered)
+                        # quality counting failures as 0: a model that often fails (503s) is a poor fallback
+                        role_q[i][m] = max(role_q[i].get(m, 0.0), v["subset"].quality)
 
         def fallbacks(i: int, primary: str) -> list[str]:
             known = sorted((m for m in role_q[i] if m != primary), key=lambda m: (-role_q[i][m], self._price_key(m)))

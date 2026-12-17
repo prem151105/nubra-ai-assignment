@@ -83,3 +83,23 @@ def test_costly_model_cannot_stop_the_search_or_be_picked(tmp_path, monkeypatch)
     assert doc["steps"]["draft"]["model"] == "cheap" and doc["meets_quality_bar"]
     assert ledger.spent <= 5
     assert doc["search"]["skipped_for_budget"] >= 1  # the costly baseline did not fit and was skipped
+
+
+def test_fallbacks_rank_unreliable_models_lower(tmp_path):
+    """A model that often fails (e.g. provider 503s) must not be the first fallback just because the
+    answers it did give scored well."""
+    from planner.config import Limits, ModelConfig, Price
+
+    def model(mid):
+        return ModelConfig(id=mid, api="openai", base_url="http://x/v1", api_key_env="", model=mid,
+                           price=Price(1, 1), limits=Limits(600, 10_000_000))
+
+    models = {m: model(m) for m in ("main", "flaky", "steady")}
+    opt = Optimizer(SimpleNamespace(ledger=SimpleNamespace(spent=0.0, reserved=0.0)), models,
+                    [{"id": "s", "category": ["plan"]}], min_quality=0.8, budget_usd=5, judge=["main"], subset_size=1,
+                    concurrency=1, baseline=False, report_path=tmp_path / "o.csv", selected_path=tmp_path / "s.yaml")
+    r = lambda q, qa: SimpleNamespace(quality=q, quality_answered=qa, summary=lambda: {})  # noqa: E731
+    opt.results = {(SKIP, "flaky", SKIP): {"subset": r(0.30, 0.95)}, (SKIP, "steady", SKIP): {"subset": r(0.75, 0.75)},
+                   (SKIP, "main", SKIP): {"subset": r(0.9, 0.9)}}
+    doc = opt.finish((SKIP, "main", SKIP))
+    assert doc["steps"]["draft"]["fallbacks"][:2] == ["steady", "flaky"]
