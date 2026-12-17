@@ -134,7 +134,7 @@ models:
     limits: {requests_per_minute: 40, tokens_per_minute: 1000000, max_concurrent: 6}   # 8 of 10 parallel calls accepted (17 Dec)
     timeout_s: 180
     max_output_tokens: 8192
-    extra_body: {chat_template_kwargs: {thinking: false, enable_thinking: false}, reasoning_effort: low}
+    extra_body: {chat_template_kwargs: {enable_thinking: false}}   # rejects reasoning_effort together with these kwargs
 
   - id: nim-kimi-k3.1-pro
     api: openai
