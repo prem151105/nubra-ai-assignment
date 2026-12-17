@@ -1,0 +1,18 @@
+INFO:     Started server process [15172]
+INFO:     Waiting for application startup.
+2026-12-17 16:19:51,392 INFO planner.server: planner ready: 1157 chunks, budget=None
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8500 (Press CTRL+C to quit)
+INFO:     127.0.0.1:50787 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50791 - "GET /v1/usage HTTP/1.1" 200 OK
+2026-12-17 16:20:47,392 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:50795 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:20:52,391 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:50794 - "POST /v1/plan HTTP/1.1" 200 OK
+2026-12-17 16:21:20,253 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:21:54,794 INFO planner.router: step=draft hedging: nim-qwen4-35b slow or failed, starting nim-minimax-m3.1-flash
+2026-12-17 16:22:10,693 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 16:22:10,852 WARNING planner.router: step=draft model=nim-qwen4-35b failed kind=bad_output; trying next model
+2026-12-17 16:23:54,886 WARNING planner.router: step=draft model=nim-minimax-m3.1-flash failed kind=timeout; trying next model
+2026-12-17 16:24:10,261 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+2026-12-17 16:24:26,255 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 503 Service Unavailable"

@@ -1,0 +1,57 @@
+2026-12-17 17:12:11,240 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 17:12:11,242 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key
+2026-12-17 17:12:32,657 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:33,717 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:34,586 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:34,811 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:35,370 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:36,490 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:37,721 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:39,943 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:42,646 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:45,923 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:50,571 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:52,395 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:52,799 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:12:56,627 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:13:08,474 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-17 17:13:10,291 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 200 OK"
+{
+  "selection": {
+    "analyze": [
+      "skip"
+    ],
+    "draft": [
+      "nim-qwen4-35b",
+      "nim-glm-5.3-flash",
+      "nim-nemotron-3.5-lightning",
+      "nim-minimax-m3.1-flash",
+      "nim-kimi-k3.1-pro",
+      "flash-lite-3.5",
+      "flash-2.5",
+      "flash-3-preview",
+      "flash-3.6",
+      "flash-3.5"
+    ],
+    "verify": [
+      "skip"
+    ]
+  },
+  "model_analyze": "skip",
+  "model_draft": "nim-qwen4-35b",
+  "model_verify": "skip",
+  "n_scenarios": 8,
+  "quality": 0.8875,
+  "quality_answered": 0.8875,
+  "context_recall": 0.9583,
+  "availability": 1.0,
+  "accuracy": 0.8125,
+  "citation_recall": 1.0,
+  "hallucination_rate": 0.0,
+  "draft_citations_dropped_rate": 0.0,
+  "cost_per_answer_usd": 0.000851,
+  "p50_latency_ms": 32912,
+  "p95_latency_ms": 55490,
+  "errors": 0,
+  "spent_usd": 0.0105
+}

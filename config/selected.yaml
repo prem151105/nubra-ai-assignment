@@ -5,10 +5,10 @@ steps:
   draft:
     model: nim-qwen4-35b
     fallbacks:
-    - nim-kimi-k3.1-pro
     - nim-glm-5.3-flash
-    - nim-minimax-m3.1-flash
     - nim-nemotron-3.5-lightning
+    - nim-minimax-m3.1-flash
+    - nim-kimi-k3.1-pro
     - flash-lite-3.5
     - flash-2.5
     - flash-3-preview
@@ -23,40 +23,40 @@ evaluation:
   model_draft: nim-qwen4-35b
   model_verify: skip
   n_scenarios: 23
-  quality: 0.9125
-  quality_answered: 0.9125
-  context_recall: 0.9314
+  quality: 0.8819
+  quality_answered: 0.8819
+  context_recall: 0.9455
   availability: 1.0
-  accuracy: 0.858
-  citation_recall: 1.0
-  hallucination_rate: 0.0103
+  accuracy: 0.8145
+  citation_recall: 0.9783
+  hallucination_rate: 0.0068
   draft_citations_dropped_rate: 0.0
-  cost_per_answer_usd: 0.000918
-  p50_latency_ms: 37778
-  p95_latency_ms: 59579
+  cost_per_answer_usd: 0.001041
+  p50_latency_ms: 47539
+  p95_latency_ms: 91567
   errors: 0
 baseline:
-  model_analyze: nim-kimi-k3.1-pro
-  model_draft: nim-kimi-k3.1-pro
-  model_verify: nim-kimi-k3.1-pro
+  model_analyze: nim-minimax-m3.1-flash
+  model_draft: nim-minimax-m3.1-flash
+  model_verify: nim-minimax-m3.1-flash
   n_scenarios: 23
-  quality: 0.1239
-  quality_answered: 0.95
-  context_recall: 1.0
-  availability: 0.1304
-  accuracy: 0.1196
-  citation_recall: 0.1304
-  hallucination_rate: 0.3922
-  draft_citations_dropped_rate: 0.0
-  cost_per_answer_usd: 0.039702
-  p50_latency_ms: 307356
-  p95_latency_ms: 325859
-  errors: 20
+  quality: 0.5252
+  quality_answered: 0.8629
+  context_recall: 0.9583
+  availability: 0.6087
+  accuracy: 0.4841
+  citation_recall: 0.5652
+  hallucination_rate: 0.0452
+  draft_citations_dropped_rate: 0.0027
+  cost_per_answer_usd: 0.005396
+  p50_latency_ms: 297089
+  p95_latency_ms: 423164
+  errors: 9
 search:
   evaluations_run: 11
   combinations_total: 320
-  survived_pruning: 192
-  spent_usd: 0.5872
+  survived_pruning: 64
+  spent_usd: 0.251
   budget_usd: 5.0
   stopped_reason: null
   skipped_for_budget: 0

@@ -4,35 +4,36 @@
       "skip"
     ],
     "draft": [
+      "nim-qwen4-35b",
       "nim-glm-5.3-flash",
-      "nim-minimax-m3.1-flash",
-      "flash-3-preview",
       "nim-nemotron-3.5-lightning",
-      "flash-2.5",
+      "nim-minimax-m3.1-flash",
+      "nim-kimi-k3.1-pro",
       "flash-lite-3.5",
+      "flash-2.5",
+      "flash-3-preview",
       "flash-3.6",
-      "flash-3.5",
-      "nim-kimi-k3.1-pro"
+      "flash-3.5"
     ],
     "verify": [
       "skip"
     ]
   },
   "model_analyze": "skip",
-  "model_draft": "nim-glm-5.3-flash",
+  "model_draft": "nim-qwen4-35b",
   "model_verify": "skip",
   "n_scenarios": 8,
   "quality": 0.8875,
   "quality_answered": 0.8875,
-  "context_recall": 0.9271,
+  "context_recall": 0.9583,
   "availability": 1.0,
   "accuracy": 0.8125,
   "citation_recall": 1.0,
   "hallucination_rate": 0.0,
   "draft_citations_dropped_rate": 0.0,
-  "cost_per_answer_usd": 0.001721,
-  "p50_latency_ms": 105371,
-  "p95_latency_ms": 125920,
+  "cost_per_answer_usd": 0.000851,
+  "p50_latency_ms": 32912,
+  "p95_latency_ms": 55490,
   "errors": 0,
-  "spent_usd": 0.0168
+  "spent_usd": 0.0105
 }

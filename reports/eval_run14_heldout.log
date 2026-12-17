@@ -1,0 +1,2 @@
+2026-12-17 15:29:43,635 INFO httpx: HTTP Request: POST https://integrate.api.nvidia.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-12-17 15:29:43,636 INFO planner.adapters: model nim-qwen4-35b: key rate limited; trying another key

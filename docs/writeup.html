@@ -68,26 +68,23 @@ projected ×1.3 before each run and hard-capped by the ledger.</p>
 <p>13 models configured (Gemini, Groq, NVIDIA NIM); on 17 Dec Gemini had no key and GLM hung, so optimize used the rest.
 Judge: Nemotron 3.5 Super (judge-only). Q = quality, acc = accuracy, hal = hallucination; "–" = step skipped.</p>
 <table><tr><th>Phase (n)</th><th>analyze / draft / verify</th><th>Q</th><th>acc</th><th>hal</th><th>$/answer</th></tr>
-<tr><td>screen (6)</td><td>– / Qwen 4 35B / –</td><td>0.832</td><td>0.731</td><td>0.027</td><td>0.00083</td></tr>
-<tr><td>screen (6)</td><td>– / Nemotron Lightning / –</td><td>0.583</td><td>0.473</td><td>0.059</td><td>0.00077</td></tr>
-<tr><td>screen (6)</td><td>– / GLM-5.3 Flash / –</td><td>0.882</td><td>0.804</td><td>0.000</td><td>0.00158</td></tr>
-<tr><td>screen (6)</td><td>– / MiniMax M3.1 Flash / –*</td><td>0.697</td><td>0.606</td><td>0.018</td><td>0.00389</td></tr>
-<tr><td>screen (6)</td><td>– / Kimi K3.1 Pro / –*</td><td>0.597</td><td>0.578</td><td>0.048</td><td>0.03069</td></tr>
-<tr><td>uplift (6)</td><td>Qwen 4 / GLM-5.3 / –*</td><td>0.547</td><td>0.494</td><td>0.061</td><td>0.00168</td></tr>
-<tr><td>uplift (6)</td><td>– / GLM-5.3 / Qwen 4</td><td>0.832</td><td>0.721</td><td>0.000</td><td>0.00169</td></tr>
-<tr><td>baseline (23)</td><td>Kimi K3.1 Pro ×3*</td><td>0.124</td><td>0.120</td><td>0.392</td><td>0.03970</td></tr>
-<tr class="sel"><td>confirm (23)</td><td>– / Qwen 4 35B / –</td><td>0.912</td><td>0.858</td><td>0.010</td><td>0.00092</td></tr></table>
-<p class="cap">*Some answers failed on NVIDIA (503); failures count as 0. Analyze hurt (−0.08), verify added nothing, so the
-cheapest single-model setup was confirmed first and passed. An evaluation that does not fit the budget is skipped, not
-fatal; the baseline runs last. Spend: $0.59 of the $5 cap at list prices (reports/optimize.csv, config/selected.yaml).</p>
+<tr><td>screen (6)</td><td>– / Qwen 4 35B / –*</td><td>0.674</td><td>0.606</td><td>0.036</td><td>0.00085</td></tr>
+<tr><td>screen (6)</td><td>– / GLM-5.3 Flash / –*</td><td>0.558</td><td>0.514</td><td>0.061</td><td>0.00169</td></tr>
+<tr><td>screen (6)</td><td>– / MiniMax M3.1 / –*</td><td>0.427</td><td>0.322</td><td>0.270</td><td>0.00376</td></tr>
+<tr><td>screen (6)</td><td>– / Nemotron Lightning / –*</td><td>0.381</td><td>0.256</td><td>0.308</td><td>0.00094</td></tr>
+<tr><td>screen (6)</td><td>– / Kimi K3.1 Pro / –</td><td>0.000</td><td>0.000</td><td>1.000</td><td>–</td></tr>
+<tr><td>uplift (6)</td><td>– / Qwen 4 / Qwen 4 (verify)*</td><td>0.674</td><td>0.606</td><td>0.036</td><td>0.00096</td></tr>
+<tr><td>baseline (23)</td><td>MiniMax M3.1 ×3*</td><td>0.525</td><td>0.484</td><td>0.045</td><td>0.00540</td></tr>
+<tr class="sel"><td>confirm (23)</td><td>– / Qwen 4 35B / –</td><td>0.882</td><td>0.814</td><td>0.007</td><td>0.00104</td></tr></table>
+<p class="cap">*Some answers failed on NVIDIA (503s, timeouts); failures count as 0. Kimi answered none. Analyze did not help (−0.01); the cheapest single-model setup was confirmed first and passed. The baseline runs last and is pinned to MiniMax, the most expensive model that answered reliably. Spend: $0.25 of the $5 cap.</p>
 <h2>4. Cost before vs after</h2>
 <table><tr><th>23 scenarios</th><th>Quality</th><th>Halluc.</th><th>$/answer</th><th>$/1,000 plans</th><th>p50 latency</th></tr>
-<tr><td>Before: Kimi K3.1 Pro ×3</td><td>0.950*</td><td>–</td><td>0.03970</td><td>39.70</td><td>307 s</td></tr>
-<tr class="sel"><td>After: Qwen 4 35B, draft only</td><td>0.912</td><td>1.0%</td><td>0.00092</td><td>0.92</td><td>38 s</td></tr>
-</table>
-<p><b>−97.7% cost and 8× faster, quality well above the 0.8 bar.</b> Drivers: a much cheaper drafter, one LLM call instead
-of three, and better retrieval (recall 81.5% → 91.4%; held-out unchanged at 91.3%). *Kimi answered only 3 of 23 (NVIDIA
-503s); quality is over those 3. Costs are list prices.</p>
+<tr><td>Before: MiniMax M3.1 ×3</td><td>0.525*</td><td>4.5%</td><td>0.00540</td><td>5.40</td><td>297 s</td></tr>
+<tr class="sel"><td>After: Qwen 4 35B, draft only</td><td>0.882</td><td>0.7%</td><td>0.00094</td><td>0.94</td><td>49 s</td></tr>
+<tr><td>After, 8 held-out scenarios</td><td>0.888</td><td>0.0%</td><td>0.00085</td><td>0.85</td><td>33 s</td></tr></table>
+<p><b>−83% cost, 6× faster, quality well above 0.8.</b> Drivers: a cheaper drafter, one LLM call instead of three, and
+better retrieval (recall 81.5% → 93.8%; held-out 91.3% → 95.7%). *MiniMax answered 61% (NVIDIA failures); 0.863 on
+those. List prices.</p>
 
 <h2>5. A wrong answer, how it was caught, what changed</h2>
 <p><b>Scenario s03</b>: <i>what does a fintech need to be empanelled as an NSE algo provider?</i> The answer left out that
@@ -123,14 +120,13 @@ token quota ran out mid-search.</li>
 keys, on every push. Its first run caught a fake model server that rejected every request. Testing the brief's
 "we will use our own models" found that swapping every model crashed the service and <code>optimize</code>; unknown
 models are now skipped until <code>optimize</code> re-runs, and the check swaps all models on every push.</p>
-<p><b>Real providers (15–17 Dec).</b> NVIDIA's GLM hung for two days: the brief's 3 scenarios waited 240 s timeouts,
-retried, and 15 of 25 parallel requests hit the 600 s deadline. Reviewers also found paid models refused (fixed
-<code>temperature</code>, $0.05 cap) and a client that resent slow requests. Fixes: <b>hedged requests</b> (no answer after
-120 s → the next model runs in parallel, first valid answer wins); <b>spill-over</b> to models with free
-<code>max_concurrent</code> slots; several keys per provider shared round-robin; adapters drop fields a model rejects;
-$0.50 default cap; a client that waits 660 s and never resends a possibly-paid request; optimize skips what does not
-fit the budget. <b>Real hang test</b> (<code>reports/real_hang_test.json</code>): the main model accepts the request and
-never replies; Qwen 4 answers in 158 s with 13 cited claims; all 25 quotes are on their cited pages.</p>
+<p><b>Real providers (15–17 Dec).</b> GLM hung for two days; on 15 Dec 15 of 25 parallel requests hit the 600 s deadline.
+Reviewers also found paid models refused (fixed <code>temperature</code>, $0.05 cap) and a client that resent slow requests.
+Fixes: <b>hedged requests</b> (no answer after 120 s → next model in parallel), <b>spill-over</b> to models with free
+<code>max_concurrent</code> slots, several keys per provider shared round-robin, fallbacks ranked by quality counting
+failures, adapters that drop fields a model rejects, $0.50 cap, a client that never resends a possibly-paid request.
+<b>After (17 Dec, real):</b> 25/25 parallel answered (p50 60 s), per-request costs = ledger; 3/3 examples, 99 quotes all
+on their pages; main model hanging → backup answered in 158 s.</p>
 
 <h2>7. Next steps</h2>
 <ul>

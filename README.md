@@ -231,21 +231,22 @@ Write-up: [`docs/writeup.pdf`](docs/writeup.pdf). Raw data: [`reports/optimize.c
 [`config/selected.yaml`](config/selected.yaml), [`reports/eval.csv`](reports/eval.csv),
 [`reports/eval_summary.json`](reports/eval_summary.json), [`reports/eval_answers.json`](reports/eval_answers.json).
 
-**Selected (17 Dec run):** draft with `nim-qwen4-35b` (Qwen 4 35B on NVIDIA NIM), no analyze/verify step; fallbacks in
-`selected.yaml`. Judge: `nim-nemotron-3.5-super`, judge-only, so no candidate grades itself (it shares a family with
-one candidate, Nemotron Lightning). The judge was not checked against human grading.
+**Selected (17 Dec, final run):** draft with `nim-qwen4-35b` (Qwen 4 35B, NVIDIA NIM), no analyze/verify step;
+fallbacks in `selected.yaml`, ordered by quality counting failures. Judge: `nim-nemotron-3.5-super` (judge-only).
 
 | | Quality | Accuracy | Citation recall | Hallucination | $/answer | p50 latency |
 |---|---|---|---|---|---|---|
-| Before: `nim-kimi-k3.1-pro` in every step (23; NVIDIA answered 3) | 0.950 on the 3 | – | – | – | $0.03970 | 307 s |
-| **Selected: `nim-qwen4-35b` draft only (23)** | **0.912** | **0.858** | **1.000** | **1.0%** | **$0.00092** | **38 s** |
+| Before: `nim-minimax-m3.1-flash` in every step (23) | 0.525 (0.863 on the 61% answered) | – | – | – | $0.00540 | 297 s |
+| **Selected: `nim-qwen4-35b` draft only (23)** | **0.882** | **0.815** | **0.978** | **0.7%** | **$0.00094** | **49 s** |
+| Same, 8 held-out scenarios | 0.888 | 0.813 | 1.000 | 0.0% | $0.00085 | 33 s |
 
-Cost per answer fell 97.7% and latency 8× at quality well above the 0.8 bar. The "before" setup is the most expensive
-healthy model in every step; on 17 Dec NVIDIA returned 503 for 20 of its 23 answers, so its quality is reported only
-for the 3 it answered (in `reports/selected_run14_with_kimi_baseline.yaml`). The run spent $0.59 of the $5 cap at list
-prices, including that baseline. GLM-5.3 Flash (the 13 Dec pick) hung on NVIDIA for two days; Gemini models were
-unavailable (key not set). The optimizer gives up on a drafter after 4 clear misses, so "cheapest" means cheapest
-among the combinations tried.
+Cost per answer fell 83% and latency 6x. The "before" setup is pinned to MiniMax, the most expensive model that
+answered reliably on 17 Dec (Kimi returned 503s, GLM hung). The search spent $0.25 of the $5 cap.
+
+**Real tests** ([`reports/real_load.json`](reports/real_load.json), three NVIDIA keys): the brief's 3 examples all
+answered (99 citations, all found on their pages: [`docs/EXAMPLES.md`](docs/EXAMPLES.md)); **25 parallel requests:
+25/25 answered**, p50 60 s, no provider limit crossed, per-request costs sum to the ledger ($0.1028).
+Main model hanging ([`reports/real_hang_test.json`](reports/real_hang_test.json)): backup answered in 158 s.
 
 ![quality vs cost](docs/figures/pareto.png)
 
